@@ -16,7 +16,7 @@ type SearchOptions = { country?: string; proximity?: [number, number]; types?: s
 export async function searchMapboxPlaces(query: string, token: string, options: SearchOptions, signal: AbortSignal): Promise<MapboxFeature[]> {
   const url = new URL('https://api.mapbox.com/search/geocode/v6/forward');
   url.search = new URLSearchParams({
-    q: query.trim(), access_token: token, autocomplete: 'true', permanent: 'true', limit: String(options.limit || 5),
+    q: query.trim(), access_token: token, autocomplete: 'true', limit: String(options.limit || 5),
     ...(options.country ? { country: options.country } : {}),
     ...(options.proximity ? { proximity: options.proximity.join(',') } : {}),
     ...(options.types ? { types: options.types } : {}),
