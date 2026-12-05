@@ -30,7 +30,7 @@ async function mockSearch(page: Page) {
     expect(url.searchParams.has('country')).toBe(false);
     expect(url.searchParams.has('proximity')).toBe(false);
     expect(url.searchParams.get('types')).toBe('country,region,district,place,locality,neighborhood');
-    expect(url.searchParams.get('permanent')).toBe('true');
+    expect(url.searchParams.has('permanent')).toBe(false);
     const match = places.find(place => place.name.toLowerCase() === query.toLowerCase());
     const features = match ? [feature(match)] : [];
     if (query === 'Goa') features.push(feature({ ...places[0], label: 'Goa, Philippines', country: 'Philippines', lng: 123.5, lat: 13.7, bbox: [123, 13, 124, 14] }, '-ph'));
