@@ -20,9 +20,9 @@ async function seed(request: APIRequestContext, status: 'published' | 'draft', t
 }
 
 test('home and destination metadata use canonical production URLs', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/discover');
   await expect(page).toHaveTitle('Discover & Share Travel Journeys | Journey');
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^https:\/\/journey\.example\/?$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${site}/discover`);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /remix/i);
   for (const [slug, name] of [['goa', 'Goa'], ['varkala', 'Varkala'], ['munnar', 'Munnar'], ['kochi', 'Kochi'], ['thenkasi', 'Thenkasi']]) {
     await page.goto(`/destination/${slug}?traveler=couple`);

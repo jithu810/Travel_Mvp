@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("anonymous home shortcut → Goa → Couple → journey", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/discover");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Where will your");
   await page.getByRole("link", { name: "Goa", exact: true }).click();
   await expect(page).toHaveURL(/\/destination\/goa$/);
@@ -40,7 +40,7 @@ test("browse all destinations, empty filter, invalid URLs and search", async ({ 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This path ends here.");
   await page.goto("/journey/not-a-journey");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This path ends here.");
-  await page.goto("/");
+  await page.goto("/discover");
   await page.getByRole("combobox").fill("Atlantis");
   await expect(page.getByRole("status")).toContainText("Destination search is not connected yet");
   await page.getByRole("heading", { level: 1 }).click();
@@ -49,7 +49,7 @@ test("browse all destinations, empty filter, invalid URLs and search", async ({ 
 });
 
 test("responsive imagery, navigation and homepage empty state", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/discover");
   await expect(page.getByRole("link", { name: "Explore", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Login / Profile", exact: true })).toBeVisible();
   await expect(page.getByTestId("journey-card")).toHaveCount(0);
@@ -63,5 +63,5 @@ test("responsive imagery, navigation and homepage empty state", async ({ page },
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("goa-couple.png"), fullPage: true });
   await page.getByRole("link", { name: "Journey home" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/discover");
 });
