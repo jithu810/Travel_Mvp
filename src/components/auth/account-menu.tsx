@@ -20,14 +20,14 @@ export function AccountMenu({ onUserChange }: { onUserChange?: (authenticated:bo
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => { if (active) { setUser(session?.user || null); onUserChange?.(!!session?.user); } });
     return () => { active = false; subscription.unsubscribe(); };
   }, [onUserChange]);
-  return <div className="flex min-w-0 max-w-[48vw] flex-wrap items-center gap-2 text-sm md:max-w-60">
-    <Link href={user ? '/profile' : '/login'} aria-label={user ? 'Your profile' : 'Login / Profile'} className="inline-flex min-h-11 min-w-0 max-w-full items-center rounded-full border border-stone-200 px-4 md:max-w-48"><span className="truncate">{user ? displayName || 'Profile' : 'Login'}</span></Link>
+  return <div className="flex min-w-0 max-w-[60vw] flex-wrap items-center justify-end gap-2 text-sm md:max-w-64">
+    <Link href={user ? '/profile' : '/login'} aria-label={user ? 'Your profile' : 'Login / Profile'} className="inline-flex min-h-11 min-w-0 max-w-32 items-center rounded-full border border-line px-4 md:max-w-40"><span className="truncate">{user ? displayName || 'Profile' : 'Login'}</span></Link>
     {user && <button disabled={busy} className="min-h-11 px-3 underline disabled:opacity-60" onClick={async () => {
       setBusy(true); setError('');
       try { const { error } = await createClient().auth.signOut(); if (error) throw error; setUser(null); onUserChange?.(false); router.replace('/discover'); router.refresh(); }
       catch { setError('Logout failed. Please try again.'); }
       finally { setBusy(false); }
     }}>{busy ? 'Logging out…' : 'Logout'}</button>}
-    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
   </div>;
 }

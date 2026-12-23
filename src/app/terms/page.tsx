@@ -8,11 +8,11 @@ export const metadata: Metadata = {
   title: { absolute: 'Terms of Service | Journey Buddy' },
 };
 
-const heading = 'text-xl font-semibold text-stone-900';
+const heading = 'text-xl font-semibold text-foreground';
 
 export default function TermsPage() {
   return <LegalPage title="Terms of Service">
-    <p>These terms apply to Journey Buddy, the travel service also shown as Journey Creator on our website and mobile app. By using the service, you agree to these terms. If you do not agree, stop using the service. Our <Link href="/privacy" className="font-medium text-brand underline underline-offset-4">Privacy Policy</Link> explains how information is handled.</p>
+    <p>These terms apply to Journey Buddy, the travel service also shown as Journey Creator on our website and mobile app. By using the service, you agree to these terms. If you do not agree, stop using the service. Our <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">Privacy Policy</Link> explains how information is handled.</p>
 
     <section aria-labelledby="terms-account" className="space-y-3">
       <h2 id="terms-account" className={heading}>Your account</h2>

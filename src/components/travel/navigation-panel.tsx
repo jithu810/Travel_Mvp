@@ -31,45 +31,45 @@ export function NavigationPanel(props: Props) {
   const { navigation, destination, status, retry } = props;
   const { route } = navigation;
   const { message, maneuver } = navigationPresentation(props);
-  if (props.compact) return <section aria-label="Road navigation" data-testid="road-navigation" data-status={navigation.status} className="navigation-compact relative rounded-2xl border border-blue-100 bg-white/95 shadow-sm">
+  if (props.compact) return <section aria-label="Road navigation" data-testid="road-navigation" data-status={navigation.status} className="navigation-compact relative rounded-2xl border border-line bg-surface/95 shadow-sm">
     <div className="px-3 py-2">
       {maneuver ? <div data-testid="next-maneuver" className="flex items-center gap-2 pr-8">
-        <span aria-hidden="true" className="shrink-0 text-3xl font-bold text-brand">{maneuverIcon(maneuver.instruction, maneuver.type)}</span>
+        <span aria-hidden="true" className="shrink-0 text-3xl font-bold text-accent">{maneuverIcon(maneuver.instruction, maneuver.type)}</span>
         <div className="min-w-0"><p className="text-lg font-bold leading-6">{formatDistance(maneuver.distance)}</p><p className="line-clamp-2 break-words text-sm font-semibold leading-5" title={maneuver.instruction}>{maneuver.instruction}</p></div>
-      </div> : <p className="pr-8 text-sm font-semibold leading-5 text-brand">{message}</p>}
-      <p className="mt-1 truncate text-xs text-stone-600">Next · <span data-testid="navigation-next-stop" title={destination?.name}>{status === 'COMPLETED' ? 'All stops complete' : status === 'CANCELLED' ? 'Session ended' : destination?.name || 'No next stop'}</span></p>
-      {route && <p className="mt-1 text-xs font-semibold text-brand"><span data-testid="road-distance" aria-label="Road distance">{formatDistance(route.distance)}</span>{route.duration !== null && <> · <span data-testid="road-duration" aria-label={props.transportation === 'walking' ? 'Estimated walk' : 'Estimated drive'}>{formatDuration(route.duration)}</span> <span className="font-normal">{props.transportation === 'walking' ? 'walk' : 'drive'}</span></>}</p>}
-      <p role="status" data-testid="navigation-status" className={!maneuver || message === 'Follow the route' ? 'sr-only' : 'mt-1 text-xs font-semibold text-blue-800'}>{message}</p>
-      {navigation.notice && <p role="status" data-testid="navigation-notice" className="mt-1 text-xs font-semibold text-brand">{navigation.notice}</p>}
-      {navigation.warning && <p role="status" className="mt-1 text-xs leading-4 text-amber-900">{navigation.warning}</p>}
-      {status === 'ACTIVE' && destination && hasCoordinates(destination) && navigation.status === 'unavailable' && <button type="button" onClick={retry} className="min-h-11 text-xs font-semibold text-brand underline">Retry route</button>}
+      </div> : <p className="pr-8 text-sm font-semibold leading-5 text-accent">{message}</p>}
+      <p className="mt-1 truncate text-xs text-muted">Next · <span data-testid="navigation-next-stop" title={destination?.name}>{status === 'COMPLETED' ? 'All stops complete' : status === 'CANCELLED' ? 'Session ended' : destination?.name || 'No next stop'}</span></p>
+      {route && <p className="mt-1 text-xs font-semibold text-accent"><span data-testid="road-distance" aria-label="Road distance">{formatDistance(route.distance)}</span>{route.duration !== null && <> · <span data-testid="road-duration" aria-label={props.transportation === 'walking' ? 'Estimated walk' : 'Estimated drive'}>{formatDuration(route.duration)}</span> <span className="font-normal">{props.transportation === 'walking' ? 'walk' : 'drive'}</span></>}</p>}
+      <p role="status" data-testid="navigation-status" className={!maneuver || message === 'Follow the route' ? 'sr-only' : 'mt-1 text-xs font-semibold text-link'}>{message}</p>
+      {navigation.notice && <p role="status" data-testid="navigation-notice" className="mt-1 text-xs font-semibold text-accent">{navigation.notice}</p>}
+      {navigation.warning && <p role="status" className="mt-1 text-xs leading-4 text-warning">{navigation.warning}</p>}
+      {status === 'ACTIVE' && destination && hasCoordinates(destination) && navigation.status === 'unavailable' && <button type="button" onClick={retry} className="min-h-11 text-xs font-semibold text-accent underline">Retry route</button>}
     </div>
     <details className="navigation-hud-details" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-      <summary aria-label="Navigation details" title="Navigation details" className="absolute right-0 top-0 flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-xl text-lg font-bold text-brand">···</summary>
-      <div className="navigation-hud-popover rounded-2xl border border-blue-100 bg-white p-3 text-sm shadow-lg">
+      <summary aria-label="Navigation details" title="Navigation details" className="absolute right-0 top-0 flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-xl text-lg font-bold text-accent">···</summary>
+      <div className="navigation-hud-popover rounded-2xl border border-line bg-surface p-3 text-sm shadow-lg">
         <p className="break-words font-semibold">Next · {destination?.name || 'No next stop'}</p>
         {maneuver && <p className="mt-2 break-words">{maneuver.instruction} · In about {formatDistance(maneuver.distance)}</p>}
         <p className="mt-2">{message}</p>
         {route && <p className="mt-2">Road distance: {formatDistance(route.distance)}{route.duration !== null && <> · {props.transportation === 'walking' ? 'Estimated walk' : 'Estimated drive'}: {formatDuration(route.duration)}</>}</p>}
-        <p className="mt-2 text-xs leading-5 text-stone-600">Last route calculation, not a live ETA or traffic estimate. Live guidance is hidden when GPS matching is uncertain. Follow road signs.</p>
-        {navigation.routeStale && <p className="mt-2 text-amber-900">The displayed road route is out of date. Retry when you can, or complete stops manually.</p>}
-        {navigation.warning && <p className="mt-2 text-amber-900">{navigation.warning}{route ? ' Showing the last valid route for this stop.' : ''}</p>}
-        {!!route?.steps.length && <><h3 className="mt-3 font-semibold">Route steps</h3><ol className="mt-2 space-y-3">{route.steps.map((step, i) => <li key={i} className="break-words">{step.instruction}<span className="block text-xs text-stone-600">{formatDistance(step.distance)} on this step</span></li>)}</ol></>}
+        <p className="mt-2 text-xs leading-5 text-muted">Last route calculation, not a live ETA or traffic estimate. Live guidance is hidden when GPS matching is uncertain. Follow road signs.</p>
+        {navigation.routeStale && <p className="mt-2 text-warning">The displayed road route is out of date. Retry when you can, or complete stops manually.</p>}
+        {navigation.warning && <p className="mt-2 text-warning">{navigation.warning}{route ? ' Showing the last valid route for this stop.' : ''}</p>}
+        {!!route?.steps.length && <><h3 className="mt-3 font-semibold">Route steps</h3><ol className="mt-2 space-y-3">{route.steps.map((step, i) => <li key={i} className="break-words">{step.instruction}<span className="block text-xs text-muted">{formatDistance(step.distance)} on this step</span></li>)}</ol></>}
       </div>
     </details>
   </section>;
-  return <section aria-label="Road navigation" data-testid="road-navigation" data-status={navigation.status} className={`overflow-hidden rounded-2xl border border-blue-100 bg-white/95 shadow-sm ${props.compact ? 'navigation-compact' : ''}`}>
-    <div className="border-l-4 border-blue-700 p-4 sm:p-5">
-      <p className="text-[11px] font-bold tracking-widest text-stone-600 uppercase">{status === 'COMPLETED' || status === 'CANCELLED' ? 'Travel Mode' : 'Next stop'}</p>
+  return <section aria-label="Road navigation" data-testid="road-navigation" data-status={navigation.status} className={`overflow-hidden rounded-2xl border border-line bg-surface/95 shadow-sm ${props.compact ? 'navigation-compact' : ''}`}>
+    <div className="border-l-4 border-link p-4 sm:p-5">
+      <p className="text-[11px] font-bold tracking-widest text-muted uppercase">{status === 'COMPLETED' || status === 'CANCELLED' ? 'Travel Mode' : 'Next stop'}</p>
       <h2 data-testid="navigation-next-stop" className="mt-1 break-words text-2xl font-semibold leading-tight sm:text-3xl">{status === 'COMPLETED' ? 'All stops complete' : status === 'CANCELLED' ? 'Session ended' : destination?.name || 'No next stop'}</h2>
-      <p role="status" data-testid="navigation-status" className="mt-2 text-sm font-semibold text-blue-800">{message}</p>
-      {navigation.notice && <p role="status" data-testid="navigation-notice" className="mt-2 text-sm font-semibold text-brand">{navigation.notice}</p>}
-      {route && <><dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2"><div><dt className="text-xs text-stone-600">Road distance</dt><dd data-testid="road-distance" className="mt-1 text-xl font-semibold">{formatDistance(route.distance)}</dd></div>{route.duration !== null && <div><dt className="text-xs text-stone-600">{props.transportation === 'walking' ? 'Estimated walk' : 'Estimated drive'}</dt><dd data-testid="road-duration" className="mt-1 text-xl font-semibold">{formatDuration(route.duration)}</dd></div>}</dl>{!props.compact && <p className="mt-2 text-[11px] leading-5 text-stone-600">Last route calculation · not a live ETA or traffic estimate.</p>}</>}
-      {maneuver && <div data-testid="next-maneuver" className="mt-4 border-t border-blue-100 pt-3"><p className="break-words text-lg font-semibold leading-snug">{maneuver.instruction}</p><p className="mt-1 text-xs text-stone-600">In about {formatDistance(maneuver.distance)}{!props.compact && ' along the matched road'}</p></div>}
-      {navigation.routeStale && navigation.status !== 'rerouting' && <p className="mt-3 text-sm leading-6 text-amber-900">The displayed road route is out of date. {navigation.status === 'unavailable' ? 'Retry when you can, or complete stops manually.' : 'Waiting to update it.'}</p>}
-      {navigation.warning && <p className="mt-3 text-sm leading-6 text-amber-900">{navigation.warning}{route ? ' Showing the last valid route for this stop.' : ''}</p>}
-      {status === 'ACTIVE' && destination && hasCoordinates(destination) && navigation.status === 'unavailable' && <button type="button" onClick={retry} className="mt-3 min-h-11 rounded-full border border-stone-300 px-5 text-sm font-semibold text-brand">Retry route</button>}
+      <p role="status" data-testid="navigation-status" className="mt-2 text-sm font-semibold text-link">{message}</p>
+      {navigation.notice && <p role="status" data-testid="navigation-notice" className="mt-2 text-sm font-semibold text-accent">{navigation.notice}</p>}
+      {route && <><dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2"><div><dt className="text-xs text-muted">Road distance</dt><dd data-testid="road-distance" className="mt-1 text-xl font-semibold">{formatDistance(route.distance)}</dd></div>{route.duration !== null && <div><dt className="text-xs text-muted">{props.transportation === 'walking' ? 'Estimated walk' : 'Estimated drive'}</dt><dd data-testid="road-duration" className="mt-1 text-xl font-semibold">{formatDuration(route.duration)}</dd></div>}</dl>{!props.compact && <p className="mt-2 text-[11px] leading-5 text-muted">Last route calculation · not a live ETA or traffic estimate.</p>}</>}
+      {maneuver && <div data-testid="next-maneuver" className="mt-4 border-t border-line pt-3"><p className="break-words text-lg font-semibold leading-snug">{maneuver.instruction}</p><p className="mt-1 text-xs text-muted">In about {formatDistance(maneuver.distance)}{!props.compact && ' along the matched road'}</p></div>}
+      {navigation.routeStale && navigation.status !== 'rerouting' && <p className="mt-3 text-sm leading-6 text-warning">The displayed road route is out of date. {navigation.status === 'unavailable' ? 'Retry when you can, or complete stops manually.' : 'Waiting to update it.'}</p>}
+      {navigation.warning && <p className="mt-3 text-sm leading-6 text-warning">{navigation.warning}{route ? ' Showing the last valid route for this stop.' : ''}</p>}
+      {status === 'ACTIVE' && destination && hasCoordinates(destination) && navigation.status === 'unavailable' && <button type="button" onClick={retry} className="mt-3 min-h-11 rounded-full border border-line px-5 text-sm font-semibold text-accent">Retry route</button>}
     </div>
-    {!!route?.steps.length && <details className="border-t border-stone-100 px-4 pb-2 text-sm sm:px-5"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-brand">{props.compact ? 'Route steps' : 'Mapbox route instructions'}</summary><p className="mb-3 text-xs leading-5 text-stone-600">From the last route calculation. Live guidance is hidden when GPS matching is uncertain. Follow road signs.</p><ol className="space-y-3 pb-3">{route.steps.map((step, i) => <li key={i} className="break-words"><p>{step.instruction}</p><span className="text-xs text-stone-600">{formatDistance(step.distance)} on this step</span></li>)}</ol></details>}
+    {!!route?.steps.length && <details className="border-t border-line px-4 pb-2 text-sm sm:px-5"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-accent">{props.compact ? 'Route steps' : 'Mapbox route instructions'}</summary><p className="mb-3 text-xs leading-5 text-muted">From the last route calculation. Live guidance is hidden when GPS matching is uncertain. Follow road signs.</p><ol className="space-y-3 pb-3">{route.steps.map((step, i) => <li key={i} className="break-words"><p>{step.instruction}</p><span className="text-xs text-muted">{formatDistance(step.distance)} on this step</span></li>)}</ol></details>}
   </section>;
 }

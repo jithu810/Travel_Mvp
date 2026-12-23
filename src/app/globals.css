@@ -1,17 +1,42 @@
 @import "tailwindcss";
 @import "mapbox-gl/dist/mapbox-gl.css";
 
+/* The mobile app's dark palette (travel_mvp_mobile/src/theme/mobile-theme.ts). */
 @theme inline {
-  --color-background: #f8faf7;
-  --color-foreground: #18372e;
-  --color-brand: #245b46;
-  --font-sans: Arial, Helvetica, sans-serif;
+  --color-background: #0b1220;
+  --color-surface: #152238;
+  --color-inset: #1c2d46;
+  --color-line: #3e526f;
+  --color-foreground: #f1f5fc;
+  --color-muted: #b5c3d8;
+  --color-brand: #6546cd;
+  --color-accent: #c1adff;
+  --color-link: #91beff;
+  --color-route: #ffb23e;
+  --color-danger: #ffb7b0;
+  --color-warning: #ffd79a;
+  --color-warning-surface: #3b2c20;
+  --font-sans: var(--type-body), system-ui, sans-serif;
+  --font-display: var(--type-display), var(--type-body), sans-serif;
 }
+
+html { color-scheme: dark; }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--type-body), system-ui, sans-serif;
+}
+
+@layer base {
+  h1, h2 { font-family: var(--type-display), var(--type-body), sans-serif; }
+  input, select, textarea { background-color: var(--color-inset); }
+  ::placeholder { color: var(--color-muted); opacity: 1; }
+}
+
+/* Solid brand fills use the app's purple-to-blue control gradient. */
+@layer components {
+  .bg-brand { background-image: linear-gradient(110deg, #9344c8 0%, #6546cd 38%, #2460ce 100%); }
 }
 
 html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
@@ -23,7 +48,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 ::selection {
-  background: #d5e8bb;
+  background: #6546cd;
+  color: #fff;
 }
 
 a:focus-visible,
@@ -32,7 +58,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #245b46;
+  outline: 3px solid #ffb23e;
   outline-offset: 4px;
 }
 
@@ -41,25 +67,25 @@ summary:focus-visible {
   height: 44px;
   border: 4px solid white;
   border-radius: 50%;
-  background: #245b46;
+  background: #6546cd;
   color: white;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 8px #0003;
 }
 .journey-map-marker.is-selected { background: #b45309; }
-.journey-map-marker.is-completed { background: #245b46; color: white; }
+.journey-map-marker.is-completed { background: #2f7d5e; color: white; }
 .journey-map-marker.is-current { background: #b45309; color: white; }
-.journey-map-marker.is-upcoming { background: white; color: #245b46; border-color: #245b46; }
-.journey-current-location { width: 24px; height: 24px; border: 4px solid white; border-radius: 50%; background: #1d4ed8; box-shadow: 0 0 0 6px #1d4ed833, 0 2px 8px #0004; pointer-events: none; }
+.journey-map-marker.is-upcoming { background: white; color: #6546cd; border-color: #6546cd; }
+.journey-current-location { width: 24px; height: 24px; border: 4px solid white; border-radius: 50%; background: #2677d9; box-shadow: 0 0 0 6px #2677d933, 0 2px 8px #0004; pointer-events: none; }
 
-.journey-current-location.has-heading::after { content: ""; position: absolute; left: 2px; top: -16px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 12px solid #1d4ed8; }
+.journey-current-location.has-heading::after { content: ""; position: absolute; left: 2px; top: -16px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 12px solid #2677d9; }
 
 .travel-map-frame { position: relative; height: max(540px, 76dvh); isolation: isolate; }
 .travel-map-frame > section { height: 100%; }
 .travel-map-frame > section > div, .travel-map-frame [data-testid="journey-map"] { height: 100%; }
 .travel-map-frame > section > p:last-child { display: none; }
-.travel-map-frame.is-expanded { position: fixed; inset: 0; z-index: 60; height: 100dvh; background: white; }
+.travel-map-frame.is-expanded { position: fixed; inset: 0; z-index: 60; height: 100dvh; background: var(--color-background); }
 .travel-map-frame.is-expanded > section { border-radius: 0; }
 .travel-map-hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; width: min(380px, calc(100% - 108px)); z-index: 5; }
 .travel-map-bottom { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 8px; right: 8px; z-index: 5; }
@@ -79,3 +105,13 @@ summary:focus-visible {
   .travel-map-bottom { left: auto; width: min(380px, calc(100% - 324px)); }
   .navigation-hud-popover { max-height: 52dvh; }
 }
+
+.mapboxgl-popup-content { background: var(--color-surface); color: var(--color-foreground); border: 1px solid var(--color-line); border-radius: 14px; }
+.mapboxgl-popup-close-button { color: var(--color-foreground); }
+.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: var(--color-surface); }
+.mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: var(--color-surface); }
+.mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: var(--color-surface); }
+.mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: var(--color-surface); }
+
+/* Buddy, still: first frame of the wave sheet. */
+.buddy-still { width: 88px; height: 88px; flex: none; image-rendering: pixelated; background: url('/images/app/buddy-wave.png') 0 0 / 400% 200% no-repeat; }
