@@ -43,7 +43,7 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
     ids.push([await seed(request, theirs, other), other]);
     for (const user of [viewer, fresh]) await like(request, user, ids[2][0]);
 
-    await page.goto('/');
+    await page.goto('/discover');
     await expect(page.getByText('Most liked among other travelers’ latest 100 journeys.')).toBeVisible();
     await expect(card(page.getByRole('region', { name: 'Recently published.' }), theirs)).toBeVisible();
     for (const title of mine) await expect(card(page, title)).toHaveCount(0);
@@ -75,14 +75,14 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
     try {
       await login(invalid, viewer, 'not-a-valid-token');
       const invalidPage = await invalid.newPage();
-      await invalidPage.goto('/');
+      await invalidPage.goto('/discover');
       for (const title of [...mine, theirs]) await expect(card(invalidPage.getByRole('region', { name: 'Recently published.' }), title)).toBeVisible();
     } finally { await invalid.close(); }
 
     const anonymous = await browser.newContext({ baseURL: 'http://localhost:3200' });
     try {
       const anonymousPage = await anonymous.newPage();
-      await anonymousPage.goto('/');
+      await anonymousPage.goto('/discover');
       await expect(anonymousPage.getByText('Most liked among the latest 100 public journeys.')).toBeVisible();
       for (const title of [...mine, theirs]) await expect(card(anonymousPage.getByRole('region', { name: 'Recently published.' }), title)).toBeVisible();
       await anonymousPage.goto('/explore?sort=recent');

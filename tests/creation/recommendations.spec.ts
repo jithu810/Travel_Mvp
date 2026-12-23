@@ -25,7 +25,7 @@ test('own likes/saves personalize Home without leaking history across users or p
     const foreign = await seed(request, prefix + ' other saved source', fresh, 'published', 'worldwide', 'solo'); ids.push([foreign, fresh]);
     await relation(request, 'saved_journeys', owner, source); await relation(request, 'journey_likes', owner, liked);
     await relation(request, 'saved_journeys', other, foreign);
-    await login(context, owner); await page.goto('/');
+    await login(context, owner); await page.goto('/discover');
     const section = page.getByRole('region', { name: 'Journeys you may like.' });
     await expect(section).toBeVisible(); await expect(section.getByRole('link', { name: `Open journey: ${prefix} similar coastal weekend` })).toBeVisible();
     await expect(section).not.toContainText(prefix + ' owned journey'); await expect(section).not.toContainText(prefix + ' private secret');
@@ -39,11 +39,11 @@ test('own likes/saves personalize Home without leaking history across users or p
     await expect(page.getByRole('link', { name: 'Use This Journey', exact: true })).toHaveAttribute('href', '#journey-route');
     await expect(page.getByRole('button', { name: 'Remix This Journey', exact: true })).toBeEnabled();
     const anonymous = await browser.newContext({ baseURL: 'http://localhost:3200' }); const anonPage = await anonymous.newPage();
-    await anonPage.goto('/'); await expect(anonPage.getByRole('region', { name: 'Journeys you may like.' })).toHaveCount(0);
+    await anonPage.goto('/discover'); await expect(anonPage.getByRole('region', { name: 'Journeys you may like.' })).toHaveCount(0);
     expect(await anonPage.content()).not.toContain('Similar to journeys you saved');
-    await expect(anonPage.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://journey.example');
+    await expect(anonPage.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://journey.example/discover');
     await anonymous.close();
-    await context.clearCookies(); await login(context, fresh); await page.goto('/');
+    await context.clearCookies(); await login(context, fresh); await page.goto('/discover');
     await expect(page.getByRole('region', { name: 'Journeys you may like.' })).toHaveCount(0);
     expect(await page.content()).not.toContain('Similar to journeys you saved');
     expect(await page.content()).not.toContain('"contentKey"');
@@ -59,7 +59,7 @@ test('recommendation cards wrap, remain keyboard accessible and preserve Home di
     for (let i = 0; i < 3; i++) ids.push(await seed(request, `${'Coastal'.repeat(24)} ${i}`));
     await relation(request, 'saved_journeys', owner, source); await login(context, owner);
     for (const [width, height] of [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]]) {
-      await page.setViewportSize({ width, height }); await page.goto('/');
+      await page.setViewportSize({ width, height }); await page.goto('/discover');
       const section = page.getByRole('region', { name: 'Journeys you may like.' });
       await expect(section.getByTestId('journey-card')).toHaveCount(3);
       const card = section.getByRole('link', { name: /^Open journey:/ }).first(); await card.focus(); await expect(card).toBeFocused();
@@ -69,7 +69,7 @@ test('recommendation cards wrap, remain keyboard accessible and preserve Home di
       await expect(page.getByRole('heading', { name: 'Popular with travelers.', exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Recently published.', exact: true })).toBeVisible();
       await expect(page.getByRole('combobox', { name: 'Search destinations' })).toHaveCount(1);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://journey.example');
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://journey.example/discover');
     }
     expect(errors).toEqual([]);
   } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers: headers(other) }); }

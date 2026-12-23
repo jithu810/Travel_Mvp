@@ -17,7 +17,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
   expect(response.ok()).toBe(true);
   const published = await request.post('http://127.0.0.1:54329/rest/v1/rpc/get_public_journeys', { data: {} });
   const title = (await published.json())[0].title as string;
-  await page.goto('/');
+  await page.goto('/discover');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Where will your');
   await expect(page.getByRole('link', { name: `Open journey: ${title}` }).first()).toBeVisible();
   await expect(page.locator('main').getByText('Demo journey')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
   await page.getByRole('link', { name: 'Journey home' }).click();
   await page.locator('main').getByRole('link', { name: /^Solo/ }).click();
   await expect(page).toHaveURL('/explore?traveler=solo');
-  await page.goto('/');
+  await page.goto('/discover');
   const nav = page.getByRole('navigation', { name: testInfo.project.name === 'mobile' ? 'Mobile navigation' : 'Main navigation' });
   await nav.getByRole('link', { name: 'Explore', exact: true }).click();
   await expect(page).toHaveURL('/explore');
@@ -49,7 +49,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
     await expect(page).toHaveURL(/\/login\?next=.*create/);
   }
   await context.addCookies([{ name: 'sb-127-auth-token', value: `base64-${encode({ access_token: token, refresh_token: 'test-refresh', expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: 'bearer', user })}`, domain: 'localhost', path: '/' }]);
-  await page.goto('/');
+  await page.goto('/discover');
   await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
   await page.reload();
   await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');

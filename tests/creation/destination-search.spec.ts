@@ -51,7 +51,7 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
     expect(result.ok()).toBe(true); titles.push(title);
   }
   const calls = await mockSearch(page);
-  await page.goto('/');
+  await page.goto('/discover');
   const input = page.getByRole('combobox');
   for (const place of places) {
     await input.fill(place.name);
@@ -105,7 +105,7 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
   // A Thenkasi journey with a real Kerala stop now belongs in this view.
   await expect(page.getByRole('link', { name: `Open journey: ${titles[4]}` })).toBeVisible();
   await authenticate(context);
-  await page.goto('/');
+  await page.goto('/discover');
   await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
   await input.fill('Tokyo');
   await page.getByRole('option', { name: 'Tokyo, Japan', exact: true }).click();
@@ -116,7 +116,7 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
 });
 
 test('search debounces, closes outside, recovers from failures, and ignores stale responses', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/discover');
   let calls = 0;
   let fail = true;
   await page.route('**/search/geocode/v6/forward?**', async route => { calls++; await route.fulfill(fail ? { status: 503, json: { message: 'Unavailable' } } : { json: { features: [feature(places[3])] } }); });
@@ -155,7 +155,7 @@ test('search debounces, closes outside, recovers from failures, and ignores stal
 
 test('live Mapbox returns worldwide destinations with the configured token', async ({ page }) => {
   test.setTimeout(90000);
-  await page.goto('/');
+  await page.goto('/discover');
   const input = page.getByRole('combobox', { name: 'Search destinations' });
   await input.focus();
   test.skip(await page.getByText('Destination search is not connected yet.', { exact: false }).count() > 0, 'No Mapbox token configured for this environment.');
