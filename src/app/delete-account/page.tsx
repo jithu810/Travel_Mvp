@@ -12,7 +12,7 @@ const supportEmail = 'sreejith1043@gmail.com';
 const subject = 'Journey account deletion request';
 const body = 'I would like to delete my Journey Buddy / Journey Creator account and associated data.\n\nAccount email: \nUsername (if known): \n\nPlease verify my ownership and confirm when the request has been completed.';
 const requestUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-const heading = 'text-xl font-semibold text-stone-900';
+const heading = 'text-xl font-semibold text-foreground';
 
 export default function DeleteAccountPage() {
   return <LegalPage title="Request account deletion" updated={{ dateTime: '2026-11-07', label: '7 November 2026' }}>
@@ -21,7 +21,7 @@ export default function DeleteAccountPage() {
     <section aria-labelledby="deletion-request" className="space-y-3">
       <h2 id="deletion-request" className={heading}>Send your request</h2>
       <ol className="list-decimal space-y-2 pl-6">
-        <li>Email <a href={`mailto:${supportEmail}`} className="break-all font-medium text-brand underline underline-offset-4">{supportEmail}</a> from the email address linked to your Journey account, if you can access it.</li>
+        <li>Email <a href={`mailto:${supportEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{supportEmail}</a> from the email address linked to your Journey account, if you can access it.</li>
         <li>Use the subject <strong>{subject}</strong>. Include your account email and username, if known, and say that you want your account and associated data deleted.</li>
         <li>Support will need to verify account ownership before deletion. If you cannot access your account email, explain that in your message so support can discuss verification.</li>
       </ol>
@@ -41,7 +41,7 @@ export default function DeleteAccountPage() {
       <h2 id="deletion-device" className={heading}>Your device and Google account</h2>
       <p>Signing out, uninstalling Journey or revoking its Google access does not by itself delete your Journey account. Deleting Journey does not delete your Google account.</p>
       <p>Local preferences, recovery copies and previously cached content can remain on a device. After preserving anything you want to keep, clear Journey&apos;s app or website storage on your own devices to remove local copies.</p>
-      <p>See the <Link href="/privacy" className="font-medium text-brand underline underline-offset-4">Privacy Policy</Link> for more about information handling and retention.</p>
+      <p>See the <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">Privacy Policy</Link> for more about information handling and retention.</p>
     </section>
   </LegalPage>;
 }

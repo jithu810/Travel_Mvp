@@ -42,15 +42,15 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
       about: { '@type': 'Place', name: publicRow.destination_name || getDestination(publicRow.destination_slug)?.name || publicRow.destination_slug },
       ...(publicRow.traveler_type ? { audience: { '@type': 'Audience', audienceType: publicRow.traveler_type } } : {}),
     }} />}
-    <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-11 items-center text-sm font-medium text-stone-500">← Explore {destination?.name || "journeys"}</Link>
+    <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-11 items-center text-sm font-medium text-muted">← Explore {destination?.name || "journeys"}</Link>
     <header className="max-w-3xl space-y-4 break-words">
-      {journey.creatorUsername ? <Link href={`/profile/${encodeURIComponent(journey.creatorUsername)}`} className="inline-flex min-h-12 max-w-full items-center gap-3"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><span className="min-w-0"><span className="block text-sm font-semibold">{journey.creatorName}</span><span className="block text-xs text-stone-500">@{journey.creatorUsername}</span></span></Link> : <div className="inline-flex min-h-12 items-center gap-3"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><span className="text-sm font-semibold">{journey.creatorName}</span></div>}
+      {journey.creatorUsername ? <Link href={`/profile/${encodeURIComponent(journey.creatorUsername)}`} className="inline-flex min-h-12 max-w-full items-center gap-3"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><span className="min-w-0"><span className="block text-sm font-semibold">{journey.creatorName}</span><span className="block text-xs text-muted">@{journey.creatorUsername}</span></span></Link> : <div className="inline-flex min-h-12 items-center gap-3"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><span className="text-sm font-semibold">{journey.creatorName}</span></div>}
       <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{journey.title}</h1>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-stone-600">
-        {destinationName && (destination ? <Link href={`/destination/${journey.destinationSlug}`} className="inline-flex min-h-11 items-center font-medium text-brand">{destinationName} · {destination.region}</Link> : <span>{destinationName}</span>)}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        {destinationName && (destination ? <Link href={`/destination/${journey.destinationSlug}`} className="inline-flex min-h-11 items-center font-medium text-accent">{destinationName} · {destination.region}</Link> : <span>{destinationName}</span>)}
         {journey.travelerType && <span className="capitalize">{journey.travelerType}</span>}
-        {journey.isDemo && <span className="text-xs text-amber-800">Demo journey</span>}
-        {journey.status === "draft" && <span className="text-xs font-semibold text-amber-800">Private draft · Only you</span>}
+        {journey.isDemo && <span className="text-xs text-warning">Demo journey</span>}
+        {journey.status === "draft" && <span className="text-xs font-semibold text-warning">Private draft · Only you</span>}
       </div>
     </header>
 
@@ -58,19 +58,19 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     <section aria-label="Journey summary" className="mx-auto grid max-w-4xl items-start gap-5 sm:grid-cols-[1fr_240px]">
       <div className="min-w-0 space-y-4">
         <JourneySnapshot intelligence={journeyIntelligence(journey)}/>
-        {journey.description && <p className="whitespace-pre-line break-words text-base leading-8 text-stone-600 sm:text-lg">{journey.description}</p>}
+        {journey.description && <p className="whitespace-pre-line break-words text-base leading-8 text-muted sm:text-lg">{journey.description}</p>}
       </div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-stone-200"><TravelImage src={journey.coverImage} alt={`${destinationName || "Travel"} journey cover`} sizes="(max-width: 640px) 100vw, 240px" priority/></div>
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-inset"><TravelImage src={journey.coverImage} alt={`${destinationName || "Travel"} journey cover`} sizes="(max-width: 640px) 100vw, 240px" priority/></div>
     </section>
     {owner && <OwnerActions id={id}/>}
-    {journey.status === "draft" && <p className="rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">This journey is private. It is not visible in public discovery. <Link href={`/create?draft=${id}`} className="font-semibold underline">Continue editing your draft →</Link></p>}
+    {journey.status === "draft" && <p className="rounded-2xl bg-warning-surface p-4 text-sm leading-6 text-warning">This journey is private. It is not visible in public discovery. <Link href={`/create?draft=${id}`} className="font-semibold underline">Continue editing your draft →</Link></p>}
 
-    {journey.isDemo && <p className="rounded-2xl bg-[#e7eedf] p-4 text-sm leading-6">This is a sample journey created for the Journey demo, not a real user post. Stops and approximate map positions illustrate a route; they are not verified travel instructions.</p>}
+    {journey.isDemo && <p className="rounded-2xl bg-inset p-4 text-sm leading-6">This is a sample journey created for the Journey demo, not a real user post. Stops and approximate map positions illustrate a route; they are not verified travel instructions.</p>}
     </JourneyRoute>
     {lineage.source && <JourneyOriginSection source={lineage.source} root={lineage.root}/>}
-    <section aria-label="About the creator" className="border-t border-stone-200 pt-8">
-      <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">About the creator</p>
-      <div className="mt-5 flex flex-wrap items-center gap-4"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><div className="min-w-0 max-w-full break-words"><h2 className="text-xl font-semibold">{journey.creatorName}</h2>{journey.creatorUsername && <p className="mt-1 text-sm text-stone-500">@{journey.creatorUsername}</p>}</div>{journey.creatorUsername && <Link href={`/profile/${encodeURIComponent(journey.creatorUsername)}`} className="inline-flex min-h-11 items-center rounded-full border border-stone-200 bg-white px-5 text-sm font-semibold text-brand">View Profile</Link>}</div>
+    <section aria-label="About the creator" className="border-t border-line pt-8">
+      <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">About the creator</p>
+      <div className="mt-5 flex flex-wrap items-center gap-4"><CreatorAvatar name={journey.creatorName} src={journey.creatorAvatar}/><div className="min-w-0 max-w-full break-words"><h2 className="text-xl font-semibold">{journey.creatorName}</h2>{journey.creatorUsername && <p className="mt-1 text-sm text-muted">@{journey.creatorUsername}</p>}</div>{journey.creatorUsername && <Link href={`/profile/${encodeURIComponent(journey.creatorUsername)}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-accent">View Profile</Link>}</div>
     </section>
     <InspiredJourneys journeys={lineage.inspired}/>
     <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-12 items-center rounded-full bg-brand px-6 text-sm font-semibold text-white">More journeys {destination ? `through ${destination.name}` : "to explore"} ↗</Link>

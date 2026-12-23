@@ -29,10 +29,10 @@ export function DestinationPicker({ name, onSelect }: { name: string; onSelect: 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive(value => results.length ? (value + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length : 0); }
     if (event.key === 'Enter') { event.preventDefault(); if (results[active]) choose(results[active]); }
     if (event.key === 'Escape') { ++generation.current; setResults([]); setLoading(false); }
-  }} className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-3"/>
-    {name && <p className="mt-2 font-semibold text-brand">Selected destination: {name} <span className="font-normal">· Search to change</span></p>}
-    {loading && <p role="status">Searching destinations…</p>}{error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
-    {!!results.length && <ul id={`${id}-options`} role="listbox" aria-label="Destination suggestions" className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-stone-200">{results.map((place, index) => <li key={place.mapboxId} role="none"><button id={`${id}-${index}`} type="button" role="option" aria-selected={active === index} onClick={() => choose(place)} className={`min-h-12 w-full p-3 text-left ${active === index ? 'bg-[#e7eedf]' : ''}`}>{place.label}</button></li>)}</ul>}
-    {!token && <p className="mt-2 text-xs text-stone-500">Worldwide search needs Mapbox. Existing destinations are available while disconnected.</p>}
+  }} className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/>
+    {name && <p className="mt-2 font-semibold text-accent">Selected destination: {name} <span className="font-normal">· Search to change</span></p>}
+    {loading && <p role="status">Searching destinations…</p>}{error && <p role="alert" className="mt-2 text-danger">{error}</p>}
+    {!!results.length && <ul id={`${id}-options`} role="listbox" aria-label="Destination suggestions" className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-line">{results.map((place, index) => <li key={place.mapboxId} role="none"><button id={`${id}-${index}`} type="button" role="option" aria-selected={active === index} onClick={() => choose(place)} className={`min-h-12 w-full p-3 text-left ${active === index ? 'bg-inset' : ''}`}>{place.label}</button></li>)}</ul>}
+    {!token && <p className="mt-2 text-xs text-muted">Worldwide search needs Mapbox. Existing destinations are available while disconnected.</p>}
   </div>;
 }

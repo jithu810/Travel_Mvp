@@ -1,7 +1,7 @@
 /* App landing page: the mobile app's navy, purple-to-blue and route-orange palette. */
-.page { background: #0b1220; color: #f1f5fc; font-family: var(--landing-body), system-ui, sans-serif; font-size: 18px; line-height: 1.6; overflow: hidden; }
+.page { background: #0b1220; color: #f1f5fc; font-family: var(--type-body), system-ui, sans-serif; font-size: 18px; line-height: 1.6; overflow: hidden; }
 .page a:focus-visible, .page button:focus-visible { outline: 3px solid #ffb23e; outline-offset: 3px; }
-.page h1, .page h2, .page h3, .brand { font-family: var(--landing-display), sans-serif; font-weight: 700; }
+.page h1, .page h2, .page h3, .brand { font-family: var(--type-display), sans-serif; font-weight: 700; }
 .lead { font-size: 20px; line-height: 1.55; }
 
 .hero { position: relative; }

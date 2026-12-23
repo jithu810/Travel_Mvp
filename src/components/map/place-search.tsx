@@ -50,14 +50,14 @@ export function PlaceSearch({ onAdd, latitude, longitude, disabled }: { onAdd: (
       else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setActive(current => (current <= 0 ? results.length : current) - 1); }
       else if (event.key === 'Enter') { event.preventDefault(); if (active >= 0 && results[active]) choose(results[active]); }
       else if (event.key === 'Escape') { event.preventDefault(); ++generation.current; setResults([]); setActive(-1); setLoading(false); setSearched(false); }
-    }} className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 bg-white px-3"/></label>
-    {!token && <p className="text-sm text-stone-500">Place search is not available yet. You can still edit or save your existing draft.</p>}
-    {disabled && <p className="text-xs text-stone-500">Finish saving or remove a stop to add another place.</p>}
-    {loading && <p role="status" className="text-sm text-stone-500">Searching places…</p>}
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {notice && <p role="status" className="text-sm text-brand">{notice}</p>}
-    {results.length > 0 && <ul id="place-options" role="listbox" aria-label="Place suggestions" className="overflow-hidden rounded-xl border border-stone-200 bg-white">{results.map((result,index) => <li key={result.id} role="none"><button id={`place-option-${index}`} type="button" role="option" tabIndex={-1} aria-selected={index === active} aria-label={result.properties?.full_address || result.properties?.name} className={`flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm ${index === active ? 'bg-[#e7eedf]' : 'hover:bg-stone-50'}`} onClick={() => choose(result)}><span><span className="block font-semibold">{result.properties?.name || result.properties?.full_address}</span>{result.properties?.full_address && <span className="mt-1 block text-xs text-stone-500">{result.properties.full_address}</span>}</span><span data-testid="add-place" className="flex min-h-11 items-center rounded-full bg-brand px-4 font-medium text-white">Add</span></button></li>)}</ul>}
-    {searched && !results.length && !loading && <p className="text-sm text-stone-500">No matching places. Try a nearby town, a more specific address or a different spelling.</p>}
-    <p className="text-xs text-stone-500">Select a result to add it. Use ↑ ↓ and Enter on your keyboard. Search results © Mapbox.</p>
+    }} className="mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3"/></label>
+    {!token && <p className="text-sm text-muted">Place search is not available yet. You can still edit or save your existing draft.</p>}
+    {disabled && <p className="text-xs text-muted">Finish saving or remove a stop to add another place.</p>}
+    {loading && <p role="status" className="text-sm text-muted">Searching places…</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
+    {results.length > 0 && <ul id="place-options" role="listbox" aria-label="Place suggestions" className="overflow-hidden rounded-xl border border-line bg-surface">{results.map((result,index) => <li key={result.id} role="none"><button id={`place-option-${index}`} type="button" role="option" tabIndex={-1} aria-selected={index === active} aria-label={result.properties?.full_address || result.properties?.name} className={`flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm ${index === active ? 'bg-inset' : 'hover:bg-inset'}`} onClick={() => choose(result)}><span><span className="block font-semibold">{result.properties?.name || result.properties?.full_address}</span>{result.properties?.full_address && <span className="mt-1 block text-xs text-muted">{result.properties.full_address}</span>}</span><span data-testid="add-place" className="flex min-h-11 items-center rounded-full bg-brand px-4 font-medium text-white">Add</span></button></li>)}</ul>}
+    {searched && !results.length && !loading && <p className="text-sm text-muted">No matching places. Try a nearby town, a more specific address or a different spelling.</p>}
+    <p className="text-xs text-muted">Select a result to add it. Use ↑ ↓ and Enter on your keyboard. Search results © Mapbox.</p>
   </div>;
 }

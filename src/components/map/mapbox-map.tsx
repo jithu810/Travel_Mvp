@@ -53,11 +53,11 @@ export function MapboxMap({ longitude = 76.27, latitude = 10.85, zoom = 5, label
   }, [token, longitude, latitude, zoom]);
 
   return (
-    <section aria-label={label} className="relative overflow-hidden rounded-3xl border border-stone-200 bg-[#e7eedf]">
+    <section aria-label={label} className="relative overflow-hidden rounded-3xl border border-line bg-inset">
       <div ref={container} className="h-80 w-full sm:h-[440px]" />
-      {(!token || error) && <div className="absolute inset-0 flex items-center justify-center bg-[#e7eedf] p-8 text-center">
+      {(!token || error) && <div className="absolute inset-0 flex items-center justify-center bg-inset p-8 text-center">
         <div><p className="text-lg font-semibold">{error ? "The map is unavailable right now." : "The world is waiting."}</p>
-          <p className="mt-2 text-sm text-stone-600">{error ? "Please try again later." : "The map preview will appear here when it is connected."}</p>
+          <p className="mt-2 text-sm text-muted">{error ? "Please try again later." : "The map preview will appear here when it is connected."}</p>
         </div>
       </div>}
     </section>

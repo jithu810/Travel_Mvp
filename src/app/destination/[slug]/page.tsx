@@ -30,14 +30,14 @@ export default async function DestinationPage({ params, searchParams }: { params
       { '@type': 'ListItem', position: 2, name: 'Explore', item: siteUrl('/explore') },
       { '@type': 'ListItem', position: 3, name: destination.name, item: siteUrl(`/destination/${slug}`) },
     ] }} />}
-    <Link href="/explore" className="inline-flex min-h-11 items-center text-sm font-medium text-stone-500">← All destinations</Link>
-    <section className="relative flex min-h-72 items-end overflow-hidden rounded-3xl bg-stone-200 p-6 sm:min-h-96 sm:p-10">
+    <Link href="/explore" className="inline-flex min-h-11 items-center text-sm font-medium text-muted">← All destinations</Link>
+    <section className="relative flex min-h-72 items-end overflow-hidden rounded-3xl bg-inset p-6 sm:min-h-96 sm:p-10">
       <TravelImage src={destination.image} alt={`${destination.name} travel inspiration`} sizes="(max-width: 1100px) 100vw, 1100px" priority/>
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
       <div className="relative text-white"><p className="text-xs tracking-widest uppercase">{destination.region}</p><h1 className="mt-2 text-5xl font-semibold tracking-tight sm:text-6xl">{destination.name}</h1><p className="mt-3 text-white/85">{destination.mood}</p></div>
     </section>
-    <p className="max-w-2xl text-lg leading-8 text-stone-600">{destination.description}</p>
-    <section className="space-y-5" aria-labelledby="destination-journeys"><div><p className="text-xs font-semibold tracking-wider text-brand uppercase">Choose your company</p><h2 id="destination-journeys" className="mt-2 text-2xl font-semibold">Journeys through {destination.name}</h2></div><TravelerFilters path={`/destination/${slug}`} selected={traveler}/><DiscoveryNotice result={result}/><JourneyGrid journeys={result.journeys}/></section>
+    <p className="max-w-2xl text-lg leading-8 text-muted">{destination.description}</p>
+    <section className="space-y-5" aria-labelledby="destination-journeys"><div><p className="text-xs font-semibold tracking-wider text-accent uppercase">Choose your company</p><h2 id="destination-journeys" className="mt-2 text-2xl font-semibold">Journeys through {destination.name}</h2></div><TravelerFilters path={`/destination/${slug}`} selected={traveler}/><DiscoveryNotice result={result}/><JourneyGrid journeys={result.journeys}/></section>
     {getMapboxToken() && <section className="space-y-4"><h2 className="text-2xl font-semibold">Around {destination.name}</h2><MapboxMap longitude={destination.longitude} latitude={destination.latitude} zoom={10} label={`${destination.name} area map`}/></section>}
   </div>;
 }

@@ -1,17 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import localFont from 'next/font/local';
 import { playStoreUrl, testerEmailUrl } from '@/lib/app-store';
 import { PhonePreview } from './phone-preview';
 import { TripWalk } from './trip-walk';
 import styles from './landing.module.css';
 
-const display = localFont({ src: './fonts/bricolage-grotesque-latin-wght-normal.woff2', weight: '200 800', variable: '--landing-display', display: 'swap' });
-const body = localFont({ src: './fonts/figtree-latin-wght-normal.woff2', weight: '300 900', variable: '--landing-body', display: 'swap' });
-
 export function AppLanding() {
   const play = playStoreUrl();
-  return <div className={`${styles.page} ${display.variable} ${body.variable}`}>
+  return <div className={styles.page}>
     <div className={styles.hero}>
       <Image src="/images/app/sunset-road.jpg" alt="" fill priority sizes="100vw" className={styles.heroPhoto} />
       <div className={styles.heroShade} />

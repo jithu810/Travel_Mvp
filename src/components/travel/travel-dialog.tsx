@@ -16,5 +16,5 @@ export function TravelDialog({ title, children, onClose }: { title: string; chil
     if (first && last && (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
       event.preventDefault(); (event.shiftKey ? last : first).focus();
     }
-  }} aria-labelledby="travel-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-6 text-foreground backdrop:bg-black/40"><div className="flex items-start justify-between gap-3"><h2 id="travel-dialog-title" className="min-w-0 break-words text-2xl font-semibold">{title}</h2><button type="button" aria-label="Close details" onClick={onClose} className="h-11 w-11 shrink-0 rounded-full bg-stone-100">×</button></div>{children}</dialog>;
+  }} aria-labelledby="travel-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-surface p-6 text-foreground backdrop:bg-black/40"><div className="flex items-start justify-between gap-3"><h2 id="travel-dialog-title" className="min-w-0 break-words text-2xl font-semibold">{title}</h2><button type="button" aria-label="Close details" onClick={onClose} className="h-11 w-11 shrink-0 rounded-full bg-inset">×</button></div>{children}</dialog>;
 }

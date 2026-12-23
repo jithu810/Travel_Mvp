@@ -38,7 +38,7 @@ test('GPS five-stop journey lifecycle, ordered arrivals, fresh refresh and map p
     await page.getByRole('link', { name: 'Preview Travel Mode' }).click();
     await expect(page.getByTestId('gps-status')).toHaveAttribute('data-status', 'NOT_REQUESTED');
     expect((await gpsCounts(page)).watches).toBe(0);
-    await expect(page.getByText('Journey Creator uses your location', { exact: false })).toBeVisible();
+    await expect(page.getByText('Journey Buddy uses your location', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Start Journey', exact: true }).click();
     await expect(page.getByTestId('gps-status')).toHaveAttribute('data-status', 'REQUESTING');
     await expect.poll(async () => (await gpsCounts(page)).active).toBe(1);
