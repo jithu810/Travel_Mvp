@@ -24,7 +24,7 @@ test('authenticated create/search/reorder/upload/draft refresh/publish/public di
   page.on('request',request => requests.push(request.url()));
   await page.route('**/search/geocode/v6/forward?**',async route => {
     const url = new URL(route.request().url());
-    expect(url.searchParams.get('permanent')).toBe('true');
+    expect(url.searchParams.has('permanent')).toBe(false);
     const place = places.find(item => item.name === url.searchParams.get('q'))!;
     await route.fulfill({ json: { features: [{ id: `mapbox-${place.name}`,geometry: { coordinates: [place.longitude,place.latitude] },properties: { name: place.name,full_address: `${place.name}, Kerala, India`,mapbox_id: `mapbox-${place.name}` } }] } });
   });

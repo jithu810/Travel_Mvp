@@ -55,7 +55,7 @@ try {
   assert.deepEqual((await db.query(`select array_agg(oid::regprocedure::text order by oid::regprocedure::text) as owned,
       count(*) filter (where pg_get_functiondef(oid) ~* '"?\\mauth"?\\s*\\.\\s*"?uid"?\\s*\\(')::int as direct
     from pg_proc where proowner='journey_rpc'::regrole`)).rows[0],
-    { owned:['copy_journey(uuid)','private.journey_media_readable(text)','save_journey(jsonb)'],direct:0 },
+    { owned:['copy_journey(uuid)','private.copy_journey_tags(uuid,uuid)','private.journey_media_readable(text)','save_journey(jsonb)'],direct:0 },
     'Execution-role bodies use the identity helper');
   assert.equal((await db.query(`select count(*)::int as n from pg_proc p join pg_roles r on r.oid=p.proowner
     where p.oid in ('public.save_journey(jsonb)'::regprocedure,'public.copy_journey(uuid)'::regprocedure)
@@ -68,12 +68,19 @@ try {
     ['journey_media_thumbnail_v1_read','standalone_copy_insert','standalone_copy_lock','standalone_copy_read',
      'standalone_copy_receipts_insert','standalone_copy_receipts_read','standalone_copy_stops_insert','standalone_copy_stops_read']);
   assert.match((await db.query("select pg_get_functiondef('public.copy_journey(uuid)'::regprocedure) as d")).rows[0].d,/,null,false,source_id\)/);
-  // The recorded customize-stops capture still verifies as a no-op after hardening.
-  const fnSnapshot = async () => JSON.stringify((await db.query(`select jsonb_agg(jsonb_build_array(oid::regprocedure::text,proacl::text,xmin::text) order by oid)
-    as v from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace)`)).rows[0].v);
-  const beforeRerun = await fnSnapshot();
-  await db.exec(captureSql);
-  assert.equal(await fnSnapshot(), beforeRerun, 'Capture re-run after hardening changes nothing');
+  // The recorded customize-stops capture still verifies as a no-op after hardening. The recs v0 migration
+  // replaces standalone_copy_journey_selected by design, so the re-run is checked against the pre-recs state.
+  const RECS = names.find(n => n.endsWith('_recs_v0_schema.sql'));
+  assert.ok(RECS && RECS > CAPTURE, 'recs v0 replays after the customize-stops capture');
+  const pre = await offlineDb();
+  try {
+    await migrations(pre, n => n < RECS);
+    const fnSnapshot = async () => JSON.stringify((await pre.query(`select jsonb_agg(jsonb_build_array(oid::regprocedure::text,proacl::text,xmin::text) order by oid)
+      as v from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace)`)).rows[0].v);
+    const beforeRerun = await fnSnapshot();
+    await pre.exec(captureSql);
+    assert.equal(await fnSnapshot(), beforeRerun, 'Capture re-run after hardening changes nothing');
+  } finally { await pre.close(); }
   await as(db,'anon');
   await rejects(save(input()), '42501');
   await rejects(copy(jid(1)), '42501');

@@ -55,7 +55,10 @@ grant select on storage.buckets to anon, authenticated;`;
 const names = (await readdir(migrationDirectory)).filter(n => n.endsWith('.sql')).sort();
 const LEGACY = names.find(n => n.endsWith('_legacy_media_review.sql'));
 const HARDENING = names.find(n => n.endsWith('_rpc_integrity_hardening.sql'));
-assert.ok(LEGACY && HARDENING && LEGACY < HARDENING && names.at(-1) === HARDENING);
+// The script replays everything before LEGACY, then LEGACY and HARDENING themselves; later migrations (chat, recs, ...)
+// are never replayed here, so only a migration between the two would be silently skipped.
+assert.ok(LEGACY && HARDENING && LEGACY < HARDENING);
+assert.deepEqual(names.filter(n => n > LEGACY && n < HARDENING), [], 'no migration sits between legacy review and hardening');
 const text = async n => readFile(new URL(n, migrationDirectory), 'utf8');
 const hardeningSql = await text(HARDENING);
 const A = '10000000-0000-0000-0000-00000000000a', B = '10000000-0000-0000-0000-00000000000b';
