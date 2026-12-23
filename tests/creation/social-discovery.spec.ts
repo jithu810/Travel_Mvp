@@ -86,7 +86,7 @@ test('Home and Explore are usable at all six discovery viewports', async ({ page
   try {
     for (const [width, height] of [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]]) {
       await page.setViewportSize({ width, height });
-      await page.goto('/');
+      await page.goto('/discover');
       await expect(page.getByRole('heading', { name: 'Recently published.', exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: `Open journey: ${title}` }).first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

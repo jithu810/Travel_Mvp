@@ -24,7 +24,7 @@ export function AccountMenu({ onUserChange }: { onUserChange?: (authenticated:bo
     <Link href={user ? '/profile' : '/login'} aria-label={user ? 'Your profile' : 'Login / Profile'} className="inline-flex min-h-11 min-w-0 max-w-full items-center rounded-full border border-stone-200 px-4 md:max-w-48"><span className="truncate">{user ? displayName || 'Profile' : 'Login'}</span></Link>
     {user && <button disabled={busy} className="min-h-11 px-3 underline disabled:opacity-60" onClick={async () => {
       setBusy(true); setError('');
-      try { const { error } = await createClient().auth.signOut(); if (error) throw error; setUser(null); onUserChange?.(false); router.replace('/'); router.refresh(); }
+      try { const { error } = await createClient().auth.signOut(); if (error) throw error; setUser(null); onUserChange?.(false); router.replace('/discover'); router.refresh(); }
       catch { setError('Logout failed. Please try again.'); }
       finally { setBusy(false); }
     }}>{busy ? 'Logging out…' : 'Logout'}</button>}

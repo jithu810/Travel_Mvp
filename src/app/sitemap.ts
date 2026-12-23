@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!getSiteUrl()) return [];
-  const entries: MetadataRoute.Sitemap = ['/', '/explore', ...destinations.map(destination => `/destination/${destination.slug}`)].map(path => ({ url: siteUrl(path)! }));
+  const entries: MetadataRoute.Sitemap = ['/', '/discover', '/explore', ...destinations.map(destination => `/destination/${destination.slug}`)].map(path => ({ url: siteUrl(path)! }));
   const client = seoClient();
   if (!client) return entries;
   // Existing anonymous SELECT grants/RLS expose only published journeys.

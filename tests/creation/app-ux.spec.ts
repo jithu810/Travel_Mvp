@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('first-visit welcome is optional, persistent, and never blocks navigation', async ({ page, context }, info) => {
-  await page.goto('/');
+  await page.goto('/discover');
   const welcome = page.getByRole('complementary', { name: 'Welcome to Journey Creator' });
   await expect(welcome).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Search destinations' })).toBeVisible();
@@ -14,10 +14,10 @@ test('first-visit welcome is optional, persistent, and never blocks navigation',
   await expect(welcome).toHaveCount(0);
   await page.goto('/explore');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A world of journeys.');
-  await page.goto('/');
+  await page.goto('/discover');
   await expect(welcome).toHaveCount(0);
   const anotherTab = await context.newPage();
-  await anotherTab.goto('/');
+  await anotherTab.goto('/discover');
   await expect(anotherTab.getByRole('complementary', { name: 'Welcome to Journey Creator' })).toHaveCount(0);
   await anotherTab.close();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -27,7 +27,7 @@ test('welcome survives unavailable browser storage and remains once per visit', 
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
   });
-  await page.goto('/');
+  await page.goto('/discover');
   const welcome = page.getByRole('complementary', { name: 'Welcome to Journey Creator' });
   await expect(welcome).toBeVisible();
   await welcome.getByRole('link', { name: 'Explore Journeys', exact: true }).click();
