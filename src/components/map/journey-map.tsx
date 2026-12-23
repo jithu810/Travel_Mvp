@@ -19,14 +19,14 @@ function stopState(id: string, progress: Props['progress']) {
 
 function RoutePreview({ stops, selectedId, onSelect, story, progress, navigationMode = false }: Props) {
   const data = buildMapData(stops);
-  if (!data.markers.length) return <div className="flex h-80 items-center justify-center p-8 text-center text-sm text-stone-600">No map coordinates have been added to this journey yet.</div>;
+  if (!data.markers.length) return <div className="flex h-80 items-center justify-center p-8 text-center text-sm text-muted">No map coordinates have been added to this journey yet.</div>;
   const lngs = data.markers.map((stop) => stop.longitude);
   const lats = data.markers.map((stop) => stop.latitude);
   const west = Math.min(...lngs), east = Math.max(...lngs), south = Math.min(...lats), north = Math.max(...lats);
   const point = (lng: number, lat: number) => [east === west ? 50 : 10 + ((lng - west) / (east - west)) * 80, north === south ? 50 : 85 - ((lat - south) / (north - south)) * 70];
-  return <div className={`relative bg-[#e7eedf] ${navigationMode ? "h-[min(360px,65dvh)] sm:h-[min(500px,65dvh)]" : story ? "h-[360px] sm:h-[500px]" : "h-80 sm:h-96"}`}>
+  return <div className={`relative bg-inset ${navigationMode ? "h-[min(360px,65dvh)] sm:h-[min(500px,65dvh)]" : story ? "h-[360px] sm:h-[500px]" : "h-80 sm:h-96"}`}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
-      {data.line.geometry.coordinates.map((segment, index) => <polyline key={index} points={segment.map(([lng, lat]) => point(lng, lat).join(",")).join(" ")} fill="none" stroke="#245b46" strokeWidth="0.7" strokeDasharray="1.4 1" />)}
+      {data.line.geometry.coordinates.map((segment, index) => <polyline key={index} points={segment.map(([lng, lat]) => point(lng, lat).join(",")).join(" ")} fill="none" stroke="#4a9d7c" strokeWidth="0.7" strokeDasharray="1.4 1" />)}
     </svg>
     {data.markers.map((stop) => {
       const [left, top] = point(stop.longitude, stop.latitude);
@@ -34,7 +34,7 @@ function RoutePreview({ stops, selectedId, onSelect, story, progress, navigation
       return <button key={stop.id} type="button" data-testid="route-marker" data-sequence={stop.sequence} data-progress={status || undefined} aria-label={`${status ? status + ' stop' : 'Stop'} ${stop.number}: ${stop.name}`} aria-pressed={stop.id === selectedId}
         onClick={() => onSelect(stop.id)} style={{ left: `${left}%`, top: `${top}%` }} className={`journey-map-marker absolute -translate-x-1/2 -translate-y-1/2 text-sm ${status ? 'is-' + status : stop.id === selectedId ? 'is-selected' : ''}`}>{status === 'completed' ? '✓' : stop.number}</button>;
     })}
-    <p className="absolute right-3 bottom-3 left-3 text-xs text-stone-500">Route overview · Geographic map unavailable</p>
+    <p className="absolute right-3 bottom-3 left-3 text-xs text-muted">Route overview · Geographic map unavailable</p>
   </div>;
 }
 
@@ -117,7 +117,7 @@ export function JourneyMap({ stops, selectedId, onSelect, story = false, progres
           clearTimeout(timeout);
           map.addSource("journey-sequence", { type: "geojson", data: data.line });
           if (story) map.addLayer({ id: "journey-sequence-outline", type: "line", source: "journey-sequence", ...(navigationMode ? { slot: 'middle' } : {}), paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 }, layout: { "line-join": "round", "line-cap": "round" } });
-          map.addLayer({ id: "journey-sequence", type: "line", source: "journey-sequence", ...(navigationMode ? { slot: 'middle' } : {}), paint: { "line-color": "#245b46", "line-width": locationEnabled ? 3 : 4, "line-opacity": locationEnabled ? 0.55 : 0.85, ...(locationEnabled ? { 'line-dasharray': [2, 2] } : {}) }, layout: { "line-join": "round", "line-cap": "round" } });
+          map.addLayer({ id: "journey-sequence", type: "line", source: "journey-sequence", ...(navigationMode ? { slot: 'middle' } : {}), paint: { "line-color": "#4a9d7c", "line-width": locationEnabled ? 3 : 4, "line-opacity": locationEnabled ? 0.55 : 0.85, ...(locationEnabled ? { 'line-dasharray': [2, 2] } : {}) }, layout: { "line-join": "round", "line-cap": "round" } });
           setState("ready");
         });
         map.on("error", event => {
@@ -178,7 +178,7 @@ export function JourneyMap({ stops, selectedId, onSelect, story = false, progres
     else if (navigationRoute) {
       map.addSource('travel-navigation', { type: 'geojson', data: line });
       map.addLayer({ id: 'travel-navigation-outline', type: 'line', source: 'travel-navigation', ...(navigationMode ? { slot: 'middle' } : {}), paint: { 'line-color': '#ffffff', 'line-width': 9 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
-      map.addLayer({ id: 'travel-navigation', type: 'line', source: 'travel-navigation', ...(navigationMode ? { slot: 'middle' } : {}), paint: { 'line-color': '#1d4ed8', 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+      map.addLayer({ id: 'travel-navigation', type: 'line', source: 'travel-navigation', ...(navigationMode ? { slot: 'middle' } : {}), paint: { 'line-color': '#2677d9', 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
     }
   }, [navigationRoute, state, navigationMode]);
 
@@ -226,14 +226,14 @@ export function JourneyMap({ stops, selectedId, onSelect, story = false, progres
   const fallback = !token || state === "error" || !data.markers.length;
   const canFollow = !!currentLocation && (!navigationMode || (freshLocation(currentLocation) && currentLocation.accuracy <= MAX_ARRIVAL_ACCURACY_METERS));
   const cameraMessage = travelStatus === 'PAUSED' ? 'Navigation paused' : ['COMPLETED', 'CANCELLED'].includes(travelStatus || '') ? 'Navigation stopped' : !currentLocation ? 'Waiting for location' : !canFollow ? 'Waiting for precise GPS' : following ? 'Following your location' : cameraState === 'USER_INTERACTED' ? 'Map moved · tap Center on me' : 'Browse map · Follow when ready';
-  return <section aria-label="Journey route map" className={`overflow-hidden rounded-3xl border border-stone-200 bg-white ${story ? '[&_.mapboxgl-popup]:z-[3]' : ''}`}>
-    <div className={fallback ? "hidden" : "relative"}><div ref={container} data-testid="journey-map" data-state={state} data-map-style={navigationMode ? 'standard' : 'streets-v12'} data-camera={navigationMode && travelStatus !== 'ACTIVE' ? travelStatus : !currentLocation ? 'WAITING_GPS' : cameraState} data-navigation={navigationRoute ? 'road-route' : 'none'} className={`w-full ${navigationMode ? "h-[min(360px,65dvh)] sm:h-[min(500px,65dvh)]" : story ? "h-[360px] sm:h-[500px]" : "h-80 sm:h-96"}`}/>{state === "loading" && !fallback && <p role="status" className="absolute bottom-4 left-4 rounded-xl bg-white p-3 text-sm shadow">Loading journey map…</p>}
-      {navigationMode && state === 'ready' && <p role="status" data-testid="camera-status" className="pointer-events-none absolute bottom-9 left-3 z-[4] max-w-[calc(100%-1.5rem)] rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-brand shadow">{cameraMessage}</p>}
-      {locationEnabled && state === 'ready' && <><button type="button" disabled={!canFollow} onClick={recenter} className="absolute top-3 left-3 z-[4] min-h-11 rounded-full border border-stone-200 bg-white px-4 text-sm font-semibold text-brand shadow disabled:opacity-50">Center on me</button><button type="button" disabled={!canFollow} aria-pressed={following && !!currentLocation} onClick={() => { followingRef.current = !followingRef.current; setFollowing(followingRef.current); if (followingRef.current) recenter(); else setCameraState('USER_INTERACTED'); }} className="absolute top-16 left-3 z-[4] min-h-11 rounded-full border border-stone-200 bg-white px-4 text-sm font-semibold text-brand shadow disabled:opacity-50">{following && currentLocation ? 'Stop following' : 'Follow'}</button><p className="absolute right-2 bottom-1 rounded bg-white/90 px-2 text-[10px] text-stone-700"><a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">© Mapbox</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></p></>}
+  return <section aria-label="Journey route map" className={`overflow-hidden rounded-3xl border border-line bg-surface ${story ? '[&_.mapboxgl-popup]:z-[3]' : ''}`}>
+    <div className={fallback ? "hidden" : "relative"}><div ref={container} data-testid="journey-map" data-state={state} data-map-style={navigationMode ? 'standard' : 'streets-v12'} data-camera={navigationMode && travelStatus !== 'ACTIVE' ? travelStatus : !currentLocation ? 'WAITING_GPS' : cameraState} data-navigation={navigationRoute ? 'road-route' : 'none'} className={`w-full ${navigationMode ? "h-[min(360px,65dvh)] sm:h-[min(500px,65dvh)]" : story ? "h-[360px] sm:h-[500px]" : "h-80 sm:h-96"}`}/>{state === "loading" && !fallback && <p role="status" className="absolute bottom-4 left-4 rounded-xl bg-surface p-3 text-sm shadow">Loading journey map…</p>}
+      {navigationMode && state === 'ready' && <p role="status" data-testid="camera-status" className="pointer-events-none absolute bottom-9 left-3 z-[4] max-w-[calc(100%-1.5rem)] rounded-full bg-surface/95 px-3 py-2 text-xs font-semibold text-accent shadow">{cameraMessage}</p>}
+      {locationEnabled && state === 'ready' && <><button type="button" disabled={!canFollow} onClick={recenter} className="absolute top-3 left-3 z-[4] min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent shadow disabled:opacity-50">Center on me</button><button type="button" disabled={!canFollow} aria-pressed={following && !!currentLocation} onClick={() => { followingRef.current = !followingRef.current; setFollowing(followingRef.current); if (followingRef.current) recenter(); else setCameraState('USER_INTERACTED'); }} className="absolute top-16 left-3 z-[4] min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent shadow disabled:opacity-50">{following && currentLocation ? 'Stop following' : 'Follow'}</button><p className="absolute right-2 bottom-1 rounded bg-surface/90 px-2 text-[10px] text-muted"><a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">© Mapbox</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></p></>}
     </div>
     {fallback && <RoutePreview stops={stops} selectedId={selectedId} onSelect={onSelect} story={story} progress={progress} navigationMode={navigationMode}/>}
-    {story && !navigationMode && <p className="border-t border-stone-100 px-5 py-3 text-xs font-semibold text-brand">{stops.length} stops · {data.markers[0]?.name || "Journey overview"}{data.markers.length > 1 ? ` → ${data.markers.at(-1)?.name}` : ""}</p>}
-    {selected && !navigationMode && <div role="status" className="border-t border-stone-100 px-5 py-4"><p className="font-semibold">{selected.number}. {selected.name}</p>{selected.description && <p className="mt-1 text-sm text-stone-600">{selected.description}</p>}</div>}
-    <p className="border-t border-stone-100 px-5 py-3 text-xs leading-5 text-stone-500">{navigationMode ? 'Green: creator’s planned stops. Blue: live road navigation. Purple: accepted GPS movement; gaps are not invented.' : locationEnabled ? 'Dashed green connects the creator’s stored stops. Blue shows the calculated road route to your next stop.' : 'Lines connect stored stops in their original sequence, not roads or navigation directions.'}{data.missing ? ` ${data.missing} ${data.missing === 1 ? "stop has" : "stops have"} no coordinates; missing legs are not drawn.` : ""}</p>
+    {story && !navigationMode && <p className="border-t border-line px-5 py-3 text-xs font-semibold text-accent">{stops.length} stops · {data.markers[0]?.name || "Journey overview"}{data.markers.length > 1 ? ` → ${data.markers.at(-1)?.name}` : ""}</p>}
+    {selected && !navigationMode && <div role="status" className="border-t border-line px-5 py-4"><p className="font-semibold">{selected.number}. {selected.name}</p>{selected.description && <p className="mt-1 text-sm text-muted">{selected.description}</p>}</div>}
+    <p className="border-t border-line px-5 py-3 text-xs leading-5 text-muted">{navigationMode ? 'Green: creator’s planned stops. Blue: live road navigation. Purple: accepted GPS movement; gaps are not invented.' : locationEnabled ? 'Dashed green connects the creator’s stored stops. Blue shows the calculated road route to your next stop.' : 'Lines connect stored stops in their original sequence, not roads or navigation directions.'}{data.missing ? ` ${data.missing} ${data.missing === 1 ? "stop has" : "stops have"} no coordinates; missing legs are not drawn.` : ""}</p>
   </section>;
 }

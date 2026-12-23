@@ -14,7 +14,7 @@ export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  if (!getSupabaseConfig()) return <p className="mt-5 rounded-xl bg-stone-100 p-4 text-sm">Account actions are not available in this unconnected preview. You can keep exploring public journeys.</p>;
+  if (!getSupabaseConfig()) return <p className="mt-5 rounded-xl bg-inset p-4 text-sm">Account actions are not available in this unconnected preview. You can keep exploring public journeys.</p>;
   return <form className={signup ? `mt-5 space-y-4 ${styles.signup}` : 'mt-5 space-y-4'} onSubmit={async event => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     const values = new FormData(event.currentTarget);
@@ -40,11 +40,11 @@ export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogi
       <h2>Create an account.</h2>
       <p>Keep journeys for later and make a private remix.</p>
     </div>}
-    {signup && <label className="block text-sm font-medium">Name<input name="name" autoComplete="name" maxLength={100} required className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-3"/></label>}
-    <label className="block text-sm font-medium">Email<input name="email" type="email" autoComplete="email" required className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-3"/></label>
-    <label className="block text-sm font-medium">Password<input name="password" type="password" minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'} required className="mt-2 min-h-12 w-full rounded-xl border border-stone-200 px-3"/></label>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {message && <p role="status" className="text-sm text-brand">{message}</p>}
+    {signup && <label className="block text-sm font-medium">Name<input name="name" autoComplete="name" maxLength={100} required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>}
+    <label className="block text-sm font-medium">Email<input name="email" type="email" autoComplete="email" required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>
+    <label className="block text-sm font-medium">Password<input name="password" type="password" minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'} required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="text-sm text-accent">{message}</p>}
     <button disabled={busy} className="min-h-12 w-full rounded-full bg-brand text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Please wait…' : signup ? 'Sign up' : 'Log in'}</button>
     {signup && <div className={styles.googleOption}>
       <button type="button" disabled className={styles.googleButton} aria-describedby="google-signup-unavailable">

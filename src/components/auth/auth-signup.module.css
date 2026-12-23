@@ -3,7 +3,7 @@
   padding: 2rem 1.25rem;
   border-radius: 1.5rem;
   color: #fff;
-  background: linear-gradient(180deg, #10243e22, #10243ee8 32%, #10243e 65%), url('/images/munnar.jpg') center top / auto 560px no-repeat, #10243e;
+  background: linear-gradient(180deg, #0b122022, #0b1220e8 32%, #0b1220 65%), url('/images/app/sunset-road.jpg') center top / 100% auto no-repeat, #0b1220;
 }
 
 .account:has(.signup) {
@@ -11,17 +11,17 @@
   padding: clamp(1.25rem, 5vw, 2.75rem);
   border-color: #ffffff40;
   color: #fff;
-  background: linear-gradient(180deg, #10243e55, #10243e33 18%, #10243ee8 43%, #10243e 68%), url('/images/munnar.jpg') center top / auto 680px no-repeat, #10243e;
-  box-shadow: 0 20px 60px #10243e20;
+  background: linear-gradient(180deg, #0b122055, #0b122033 18%, #0b1220e8 43%, #0b1220 68%), url('/images/app/sunset-road.jpg') center top / 100% auto no-repeat, #0b1220;
+  box-shadow: 0 20px 60px #0b122020;
 }
 
 .account:has(.signup) > h1 { font-size: 1.125rem; font-weight: 400; }
-.account:has(.signup) > p { color: #fff; text-shadow: 0 1px 4px #10243e; }
+.account:has(.signup) > p { color: #fff; text-shadow: 0 1px 4px #0b1220; }
 .account:has(.signup) > a { color: #fff; }
 .account .signup { margin-top: clamp(8rem, 22vw, 13rem); padding: 0; background: none; }
 .intro { margin-bottom: 1.75rem; }
 .intro .eyebrow { color: #ffda8d; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
-.intro h2 { margin: .75rem 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.08; letter-spacing: -.035em; }
+.intro h2 { margin: .75rem 0; font-family: var(--type-display), sans-serif; font-weight: 700; font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.08; letter-spacing: -.035em; }
 .intro > p:last-child { font-size: 1rem; line-height: 1.6; color: #f0f2f6; }
 .signup > label { margin-bottom: 1.25rem; font-size: 1rem; }
 .signup input {
@@ -38,12 +38,11 @@
 }
 .signup > button:not([type]) {
   min-height: 3.5rem;
-  border: 1px solid #ffa574;
+  border: 1px solid #dcd6ff;
   border-radius: 1rem;
-  background: linear-gradient(110deg, #ff6150, #ff702d);
+  background: linear-gradient(110deg, #9344c8 0%, #6546cd 38%, #2460ce 100%);
   font-size: 1rem;
-  text-shadow: 0 1px 2px #76301a;
-  box-shadow: 0 5px 22px #ff66464d;
+  box-shadow: 0 5px 22px #6546cd4d;
 }
 .signup > button[type='button'] { margin-top: 1.5rem; font-size: .9375rem; text-decoration: none; }
 .signup > button[type='button']:hover { text-decoration: underline; }
