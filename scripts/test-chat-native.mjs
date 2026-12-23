@@ -118,7 +118,7 @@ async function variant(kind) {
 
     // Fixtures: users and friendships (owner SQL).
     const users = Array.from({ length: 70 }, (_, i) => uid(i + 1));
-    const [A, B, C, D] = users;
+    const [A, B, C] = users;
     await exec(db, `insert into auth.users(id) select unnest('{${users.join(',')}}'::uuid[]);
       insert into private.connection_requests(id,sender_id,recipient_id,status) values ('${mid(9001)}','${A}','${B}','accepted');
       insert into private.connection_friendships(user_low,user_high,request_id) values (least('${A}'::uuid,'${B}'::uuid), greatest('${A}'::uuid,'${B}'::uuid), '${mid(9001)}');`);
