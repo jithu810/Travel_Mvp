@@ -14,7 +14,6 @@ let checks = 0, cidN = 1000, ridN = 0;
 const findings = [], notes = [];
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
 const ok = (v, m) => { assert.ok(v, m); checks++; };
-const finding = (id, severity, text, holds) => { if (holds) checks++; else findings.push({ id, severity, text }); };
 const note = text => notes.push(text);
 const nextCid = () => mid(++cidN);
 // Server-side error fields only: PGlite also copies the caller's own bind params onto the JS error object (client side, not a DB leak).
