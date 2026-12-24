@@ -105,7 +105,8 @@ export function JourneyMap({ stops, selectedId, onSelect, story = false, progres
           const description = document.createElement("p"); description.textContent = stop.description.slice(0, 180);
           popupContent.append(heading, description);
           const marker = new mapbox.Marker({ element: button }).setLngLat([stop.longitude, stop.latitude]).addTo(map);
-          if (!navigationMode) marker.setPopup(new mapbox.Popup({ offset: 24, ...(story ? { focusAfterOpen: false } : {}) }).setDOMContent(popupContent));
+          // Selecting a stop opens its popup; it must not take focus from the stop editor.
+          if (!navigationMode) marker.setPopup(new mapbox.Popup({ offset: 24, focusAfterOpen: false }).setDOMContent(popupContent));
           button.setAttribute("role", "button");
           button.addEventListener("click", () => selectRef.current(stop.id));
           markersRef.current.push({ id: stop.id, marker, button });

@@ -31,7 +31,8 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
   const [error,setError] = useState('');
   const [message,setMessage] = useState('');
   const [locationBusy, setLocationBusy] = useState(false);
-  const [locationPicker, setLocationPicker] = useState<{ stopId?: string; place: Place } | null>(null);
+  const [locationPicker, setLocationPicker] = useState<{ stopId?: string; place: Place; fromSearch?: boolean } | null>(null);
+  const [searchStatus, setSearchStatus] = useState('');
   const locationRequest = useRef(0);
   useEffect(() => () => { locationRequest.current++; }, []);
   useEffect(() => {
@@ -52,6 +53,10 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
   function pickLocation(stop?: EditorStop) {
     locationRequest.current++; setLocationBusy(false);
     setLocationPicker({ stopId: stop?.id, place: { name: stop?.name || '', latitude: stop?.latitude ?? destination?.latitude ?? 8.74, longitude: stop?.longitude ?? destination?.longitude ?? 76.72, mapboxId: null } });
+  }
+  function pickFromSearch(center: { latitude: number; longitude: number },name: string) {
+    locationRequest.current++; setLocationBusy(false); setSearchStatus('');
+    setLocationPicker({ fromSearch: true,place: { name,latitude: center.latitude,longitude: center.longitude,mapboxId: null } });
   }
   async function captureLocation() {
     if (locationBusy) return;
@@ -79,13 +84,15 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
     reorder(stops);
   }
   function add(place: Place) {
-    if (form.stops.some(stop => (place.mapboxId && stop.mapbox_place_id === place.mapboxId) || (stop.latitude === place.latitude && stop.longitude === place.longitude))) return false;
+    if (form.stops.some(stop => stop.latitude === place.latitude && stop.longitude === place.longitude)) return false;
     if (form.stops.length >= 50) { setError('A journey can have up to 50 stops.'); return false; }
-    const stop: EditorStop = { id: createStopId(),sequence: form.stops.length + 1,name: place.name,description: '',latitude: place.latitude,longitude: place.longitude,mapbox_place_id: place.mapboxId,photo_path: null,rating: null,day_number: null };
+    const stop: EditorStop = { id: createStopId(),sequence: form.stops.length + 1,name: place.name,description: '',latitude: place.latitude,longitude: place.longitude,mapbox_place_id: null,photo_path: null,rating: null,day_number: null };
     pendingFocus.current = stop.id;
     change({ stops: [...form.stops,stop] }); setSelected(stop.id); setActiveStop(stop.id); setError(''); return true;
   }
-  async function persist(input: JourneyInput): Promise<Saved> {
+  async function persist(raw: JourneyInput): Promise<Saved> {
+    // Mapbox place ids are never stored: legacy drafts load with one but save without it.
+    const input: JourneyInput = { ...raw,stops: raw.stops.map(stop => ({ ...stop,mapbox_place_id: null })) };
     const invalid = validateJourney(input);
     if (invalid) throw new Error(invalid);
     const response = await fetch('/api/journeys',{ method: 'POST',headers: { 'Content-Type': 'application/json' },body: JSON.stringify(input) });
@@ -138,18 +145,18 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
     <fieldset disabled={busy} className="space-y-6 disabled:opacity-70">
       <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6"><h2 className="text-xl font-semibold">Journey information</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium sm:col-span-2">Journey title<input value={form.title} required maxLength={200} onChange={event => change({ title: event.target.value })} placeholder="3 Days in Varkala" className={inputClass}/></label>
-        <DestinationPicker name={destination?.name || ''} onSelect={place => change({ destination_slug: place.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'destination', destination_name: place.name, destination_latitude: place.latitude, destination_longitude: place.longitude })}/>
+        <DestinationPicker name={destination?.name || ''} onPinOpen={() => { locationRequest.current++; setLocationBusy(false); }} onSelect={(place, slug) => change({ destination_slug: slug || place.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'destination', destination_name: place.name, destination_latitude: place.latitude, destination_longitude: place.longitude })}/>
         <fieldset><legend className="text-sm font-medium">Who are you travelling with?</legend><div className="mt-2 grid grid-cols-2 gap-2">{[['solo','🧍 Solo'],['couple','❤️ Couple'],['friends','👥 Friends'],['family','👨‍👩‍👧‍👦 Family']].map(([value,label]) => <button key={value} type="button" aria-pressed={form.traveler_type === value} onClick={() => change({ traveler_type: value })} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${form.traveler_type === value ? 'border-accent bg-brand text-white' : 'border-line bg-surface text-accent'}`}>{label}</button>)}</div></fieldset>
         <label className="block text-sm font-medium">Duration in days<input type="number" min={1} max={365} value={form.duration_days} onChange={event => change({ duration_days: Number(event.target.value) })} className={inputClass}/></label>
         <label className="block text-sm font-medium sm:col-span-2">Description<textarea rows={4} maxLength={5000} value={form.description} onChange={event => change({ description: event.target.value })} className={`${inputClass} py-3`}/></label>
         <div className="space-y-3 sm:col-span-2"><label className="block text-sm font-medium">Cover image (optional)<input type="file" accept={journeyPhotoAccept} className="mt-2 block w-full min-w-0 text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-inset file:px-4" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ''; }}/></label><p className="text-xs text-muted">Photos up to 15 MB are prepared automatically. HEIC/HEIF needs browser support. Uploading saves your journey first.</p>{photo(form.cover_image_path) && <div className="relative aspect-video max-w-md overflow-hidden rounded-xl"><TravelImage src={photo(form.cover_image_path)!} alt="Journey cover preview" sizes="400px"/></div>}{form.cover_image_path && <button type="button" onClick={() => change({ cover_image_path: null })} className="min-h-11 text-sm underline">Remove cover image</button>}</div>
       </div></section>
       <section className="space-y-5 rounded-3xl border border-line bg-surface p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Your stops</h2><span className="rounded-full bg-inset px-3 py-2 text-xs font-medium">{form.stops.length} / 50 places</span><p className="w-full text-sm text-muted">Add places in the order you visited. Use ↑ ↓ to adjust your route.</p></div>
-        <PlaceSearch onAdd={add} latitude={destination?.latitude || 8.74} longitude={destination?.longitude || 76.72} disabled={busy || form.stops.length >= 50}/>
+        <PlaceSearch onPick={pickFromSearch} onQuery={() => setSearchStatus('')} status={searchStatus} latitude={destination?.latitude || 8.74} longitude={destination?.longitude || 76.72} disabled={busy || form.stops.length >= 50}/>
         <div className="flex flex-wrap gap-2"><button type="button" disabled={busy || locationBusy || form.stops.length >= 50} onClick={() => void captureLocation()} className="min-h-12 flex-1 rounded-xl border border-line px-3 text-sm font-semibold text-accent">{locationBusy ? 'Getting location…' : '📍 Use my current location'}</button><button type="button" disabled={busy || form.stops.length >= 50} onClick={() => pickLocation()} className="min-h-12 flex-1 rounded-xl border border-line px-3 text-sm font-semibold text-accent">🗺️ Pick on map</button></div>
         <p className="text-xs text-muted">Current location is requested once, only when you choose it. Search or pick on map if GPS is unavailable.</p>
         {!form.stops.length && <p className="rounded-xl bg-inset p-5 text-sm text-muted">No stops yet. Search above and select your first place.</p>}
-        <ol className="space-y-4">{form.stops.map((stop,index) => <li key={stop.id} ref={card => { if (card) stopCards.current.set(stop.id, card); else stopCards.current.delete(stop.id); }} data-testid="editor-stop" data-stop-id={stop.id} data-active={activeStop === stop.id} data-sequence={stop.sequence} className={`capture-stop space-y-4 rounded-2xl border p-4 ${activeStop === stop.id ? 'border-accent bg-inset/30 ring-2 ring-accent/40' : 'border-line'}`}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">{index + 1}. {stop.name}</h3><div className="flex gap-2"><button type="button" disabled={index === 0 || busy} aria-label={`Move ${stop.name} up`} onClick={() => move(index,-1)} className="h-11 w-11 rounded-full bg-inset disabled:opacity-30">↑</button><button type="button" disabled={index === form.stops.length - 1 || busy} aria-label={`Move ${stop.name} down`} onClick={() => move(index,1)} className="h-11 w-11 rounded-full bg-inset disabled:opacity-30">↓</button><button type="button" aria-label={`Remove ${stop.name}`} onClick={() => { reorder(form.stops.filter(item => item.id !== stop.id)); if (selected === stop.id) setSelected(null); if (activeStop === stop.id) setActiveStop(null); }} className="min-h-11 px-2 text-sm text-danger">Remove</button></div></div>
+        <ol className="space-y-4">{form.stops.map((stop,index) => <li key={stop.id} ref={card => { if (card) stopCards.current.set(stop.id, card); else stopCards.current.delete(stop.id); }} data-testid="editor-stop" data-stop-id={stop.id} data-active={activeStop === stop.id} data-sequence={stop.sequence} className={`capture-stop space-y-4 rounded-2xl border p-4 ${activeStop === stop.id ? 'border-accent bg-inset/30 ring-2 ring-accent/40' : 'border-line'}`}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">{index + 1}. {stop.name}</h3><div className="flex gap-2"><button type="button" disabled={index === 0 || busy} aria-label={`Move ${stop.name} up`} onClick={() => move(index,-1)} className="h-11 w-11 rounded-full bg-inset disabled:opacity-30">↑</button><button type="button" disabled={index === form.stops.length - 1 || busy} aria-label={`Move ${stop.name} down`} onClick={() => move(index,1)} className="h-11 w-11 rounded-full bg-inset disabled:opacity-30">↓</button><button type="button" aria-label={`Remove ${stop.name}`} onClick={() => { setSearchStatus(''); reorder(form.stops.filter(item => item.id !== stop.id)); if (selected === stop.id) setSelected(null); if (activeStop === stop.id) setActiveStop(null); }} className="min-h-11 px-2 text-sm text-danger">Remove</button></div></div>
           {activeStop === stop.id && <p role="status" className="text-xs font-semibold text-accent">Active stop · Add your photo and note here.</p>}
           <label className="block text-sm">Stop name<input data-stop-name value={stop.name} maxLength={200} onChange={event => editStop(stop.id,{ name: event.target.value })} className={inputClass}/></label>
           <div className="flex flex-wrap gap-2"><button type="button" onClick={() => pickLocation(stop)} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-accent">Edit location / Pick on map</button><button type="button" onClick={() => { setSelected(stop.id); document.getElementById('creation-map')?.scrollIntoView({ block: 'center' }); }} className="min-h-11 px-3 text-sm font-semibold text-accent">See on map</button></div>
@@ -166,7 +173,7 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
       <section id="creation-map" className="space-y-3"><h2 className="text-xl font-semibold">Map preview</h2><JourneyMap stops={mapStops} selectedId={selected} onSelect={setSelected}/></section>
     </fieldset>
     {locationPicker && <StopLocationPicker initial={locationPicker.place} onClose={() => setLocationPicker(null)} onSave={place => {
-      if (!locationPicker.stopId) return add(place);
+      if (!locationPicker.stopId) { const added = add(place); if (added && locationPicker.fromSearch) setSearchStatus(`Added ${place.name}. Add your photo and note in the active stop.`); return added; }
       if (form.stops.some(stop => stop.id !== locationPicker.stopId && stop.latitude === place.latitude && stop.longitude === place.longitude)) return false;
       editStop(locationPicker.stopId, { name: place.name, latitude: place.latitude, longitude: place.longitude, mapbox_place_id: null }); setSelected(locationPicker.stopId); return true;
     }}/>}
