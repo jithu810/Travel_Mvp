@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { supportEmail } from '@/lib/contact';
 import { privateRobots } from '@/lib/seo/metadata';
 
-// Sign-up emails from the mobile app land here. The page only informs: it never reads or uses the one-time code.
+// Email confirmations from the app and the website end here. The page only informs: it never reads or uses the one-time code.
 export const metadata: Metadata = {
   title: { absolute: 'Email confirmation | Journey Buddy' },
   description: 'What to do after confirming your email address.',
@@ -20,6 +21,7 @@ export default async function EmailConfirmedPage({ searchParams }: { searchParam
     {used
       ? <p>Your email may already be confirmed, because some mail apps open links to check them. Open the Journey Buddy app and sign in with the email and password you chose.</p>
       : <p>Open the Journey Buddy app and sign in with the email and password you chose. You can close this page.</p>}
+    <p>Using the website? <Link href="/login" className="font-medium text-accent underline underline-offset-4">Log in here</Link>.</p>
     <p className="text-sm">Can&apos;t sign in? Email <a href={`mailto:${supportEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{supportEmail}</a>. Please do not send your password.</p>
   </article>;
 }
