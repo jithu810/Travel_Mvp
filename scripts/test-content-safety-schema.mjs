@@ -448,6 +448,22 @@ try {
   for (const call of [() => report('profile', F, 'spam', SENTINEL), blocked, terms, () => accept('2026-12-25')]) await reject(call(), '28000', 'Sign in required', 'deleted account');
   await admin(); eq(await count('private.content_reports'), 3); eq(await count('private.terms_acceptances where user_id=$1', [E]), 0);
 
+  // 9b. Terms version 2026-12-29: earlier acceptances are kept but no longer count; owner and grants are unchanged.
+  const termsName = (await readdir(migrationDirectory)).find(n => /^\d{14}_terms_version_2026_12_29\.sql$/.test(n));
+  ok(termsName && termsName > safetyName, 'terms version is ordered after content_safety_v1');
+  const termsSql = await readFile(new URL(termsName, migrationDirectory), 'utf8');
+  const termsFunction = () => one(`select pg_get_userbyid(proowner) owner, proacl::text acl, prosecdef, provolatile, proconfig from pg_proc where oid='private.safety_required_terms()'::regprocedure`);
+  const functionBefore = await termsFunction();
+  await user(A); eq(await terms(), { requiredVersion: '2026-12-25', accepted: true }, 'accepted before the change');
+  await admin(); await db.exec(termsSql);
+  eq(await termsFunction(), functionBefore, 'owner, grants and settings unchanged');
+  await assert.rejects(db.exec(termsSql), /safety_required_terms differs/, 'a second run is refused by the guard'); await db.exec('rollback'); checks++;
+  await user(A); eq(await terms(), { requiredVersion: '2026-12-29', accepted: false }, 'asked again');
+  await reject(accept('2026-12-25'), '22023', 'Terms version changed', 'the old version can no longer be accepted');
+  eq(await accept('2026-12-29'), { requiredVersion: '2026-12-29', accepted: true });
+  eq(await terms(), { requiredVersion: '2026-12-29', accepted: true });
+  await admin(); eq((await q('select version from private.terms_acceptances where user_id=$1 order by version', [A])).map(r => r.version), ['2026-12-25', '2026-12-29'], 'history kept');
+
   // 10. Runbook: every SQL block runs as the owner, in order, against seeded synthetic rows.
   await admin();
   await q('delete from private.content_reports');
