@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <SiteFrame footer={<footer className="mx-auto max-w-6xl px-5 pt-8 pb-28 text-sm text-muted sm:px-8 md:pb-8">
-          <p>Journey Buddy / Journey Creator · Places are only part of the story.</p>
+          <p>Journey Buddy · Places are only part of the story.</p>
           <nav aria-label="Support and legal" className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
             <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">Get the app</Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy Policy</Link>

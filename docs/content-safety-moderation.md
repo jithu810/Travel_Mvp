@@ -1,7 +1,7 @@
 # Content safety: moderation runbook
 
 For the app owner. Run these in the Supabase dashboard SQL editor of the app's project. Steps 1 to 8 need the
-`20261225120000_content_safety_v1` migration to be applied there; applying it is covered at the end. Never copy results (report text,
+`20261225043848_content_safety_v1` migration to be applied there; applying it is covered at the end. Never copy results (report text,
 ids) into the repo, chats or tickets.
 
 Each block is marked **READ ONLY** or **CHANGES LIVE DATA**. Replace `<...>` placeholders. Before a
