@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import { mockGeolocation, emitLocation, gpsCounts } from '../fixtures/geolocation';
 import { mockNavigationMap } from '../fixtures/navigation-map';
 import { directionsResponse } from '../fixtures/directions';
-import { selectEditorDestination } from '../fixtures/editor-destination';
+import { selectEditorDestination, selectMapboxDestination } from '../fixtures/editor-destination';
 
 const owner = '10000000-0000-0000-0000-000000000001';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -110,7 +110,7 @@ test('one-time GPS, exact map pin, editable name/location and worldwide destinat
   await page.getByLabel('Journey title', { exact: true }).fill(`Paris field test ${info.project.name}`);
   await selectEditorDestination(page, 'varkala');
   await page.route(url => url.pathname.endsWith('/search/geocode/v6/forward') && !!url.searchParams.get('types'), route => route.fulfill({ json: { features: [{ id: 'paris-france', geometry: { coordinates: [2.3522,48.8566] }, properties: { name: 'Paris', full_address: 'Paris, France', feature_type: 'place' } }] } }));
-  await page.getByRole('combobox', { name: 'Destination', exact: true }).fill('Paris'); await page.getByRole('option', { name: 'Paris, France' }).click();
+  await selectMapboxDestination(page, 'Paris', /Paris, France/, { latitude: 48.8566, longitude: 2.3522 });
   await page.getByRole('button', { name: /Family/ }).click(); await expect(page.getByRole('button', { name: /Family/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /Use my current location/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose stop location' });

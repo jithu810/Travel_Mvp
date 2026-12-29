@@ -21,6 +21,8 @@ async function search(page:Page,name:string) {
 
   await page.getByRole('option',{ name:`${name}, Goa, India` }).getByTestId('add-place').click();
 
+  await page.getByRole('dialog',{ name:'Choose stop location' }).getByRole('button',{ name:'Save stop location' }).click();
+
 }
 
 async function mockPlaces(page:Page) {

@@ -4,19 +4,19 @@ import { LegalPage } from '@/components/legal/legal-page';
 import { publicMetadata } from '@/lib/seo/metadata';
 
 export const metadata: Metadata = {
-  ...publicMetadata('Terms of Service', 'Terms for using Journey Buddy and Journey Creator to discover, create and share travel journeys.', '/terms'),
+  ...publicMetadata('Terms of Service', 'Terms for using Journey Buddy to discover, create and share travel journeys.', '/terms'),
   title: { absolute: 'Terms of Service | Journey Buddy' },
 };
 
 const heading = 'text-xl font-semibold text-foreground';
 
 export default function TermsPage() {
-  return <LegalPage title="Terms of Service">
-    <p>These terms apply to Journey Buddy, the travel service also shown as Journey Creator on our website and mobile app. By using the service, you agree to these terms. If you do not agree, stop using the service. Our <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">Privacy Policy</Link> explains how information is handled.</p>
+  return <LegalPage title="Terms of Service" updated={{ dateTime: '2026-12-29', label: '29 December 2026' }}>
+    <p>These terms apply to Journey Buddy, a travel service available as a mobile app and at journeycreator.site. By using the service, you agree to these terms. If you do not agree, stop using the service. Our <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">Privacy Policy</Link> explains how information is handled.</p>
 
     <section aria-labelledby="terms-account" className="space-y-3">
       <h2 id="terms-account" className={heading}>Your account</h2>
-      <p>Use account information that you are entitled to provide, keep your sign-in details secure and contact us if you believe someone has accessed your account without permission. Do not impersonate another person or use an account you are not authorized to access. Some features require sign-in.</p>
+      <p>You must be at least 18 years old to use Journey Buddy. Use account information that you are entitled to provide, keep your sign-in details secure and contact us if you believe someone has accessed your account without permission. Do not impersonate another person or use an account you are not authorized to access. Some features require sign-in.</p>
       <p>Email/password and Google sign-in can provide access to the same account where the authentication service links the identities. Choose the correct account before continuing, especially on a shared device. You are responsible for the content and actions you submit through your account.</p>
     </section>
 

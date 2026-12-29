@@ -11,6 +11,9 @@ test('search, GPS and pin capture focus the exact new editor and preserve photos
   const user = { id: uid, aud: 'authenticated', role: 'authenticated', email: 'capture@example.com', app_metadata: { provider: 'email' }, user_metadata: {} };
   const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: uid, role: 'authenticated', exp: Math.floor(Date.now()/1000)+3600 })}.test-signature`;
   await context.addCookies([{ name: 'sb-127-auth-token', value: `base64-${encode({ access_token: token, refresh_token: 'test-refresh', expires_at: Math.floor(Date.now()/1000)+3600, expires_in: 3600, token_type: 'bearer', user })}`, domain: 'localhost', path: '/' }]);
+  // Keep usage events local: mapbox-gl throws if a removed map's event is refused.
+  await page.route('https://events.mapbox.com/**', route => route.fulfill({ status: 204 }));
+  await page.route('https://api.mapbox.com/map-sessions/**', route => route.fulfill({ status: 204 }));
   await page.route('**/styles/v1/mapbox/streets-v12*', route => route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e7eedf' } }] } }));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'geolocation', { value: {
@@ -32,6 +35,7 @@ test('search, GPS and pin capture focus the exact new editor and preserve photos
     for (let i = 1; i <= 3; i++) {
       await page.getByRole('combobox', { name: 'Search for a place' }).fill(`Search stop ${i}`);
       await page.getByRole('option', { name: `Search stop ${i}`, exact: true }).click();
+      await page.getByRole('dialog', { name: 'Choose stop location' }).getByRole('button', { name: 'Save stop location' }).click();
       const card = page.getByTestId('editor-stop').last();
       await expect(card).toHaveAttribute('data-active', 'true');
       await expect(card.getByLabel('Stop name')).toBeFocused();

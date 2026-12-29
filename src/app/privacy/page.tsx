@@ -4,15 +4,15 @@ import { LegalPage } from '@/components/legal/legal-page';
 import { publicMetadata } from '@/lib/seo/metadata';
 
 export const metadata: Metadata = {
-  ...publicMetadata('Privacy Policy', 'How Journey Buddy and Journey Creator handle account, journey, photo and location information.', '/privacy'),
+  ...publicMetadata('Privacy Policy', 'How Journey Buddy handles account, journey, photo and location information.', '/privacy'),
   title: { absolute: 'Privacy Policy | Journey Buddy' },
 };
 
 const heading = 'text-xl font-semibold text-foreground';
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy Policy" updated={{ dateTime: '2026-11-07', label: '7 November 2026' }}>
-    <p>Journey Buddy is the travel service also shown as Journey Creator on our website and mobile app. This policy explains how information is handled when you discover, create, save or share journeys and use account and travel features.</p>
+  return <LegalPage title="Privacy Policy" updated={{ dateTime: '2026-12-29', label: '29 December 2026' }}>
+    <p>Journey Buddy is a travel service available as a mobile app and at journeycreator.site. This policy explains how information is handled when you discover, create, save or share journeys and use account and travel features.</p>
 
     <section aria-labelledby="privacy-account" className="space-y-3">
       <h2 id="privacy-account" className={heading}>Accounts and Google sign-in</h2>
@@ -28,9 +28,19 @@ export default function PrivacyPage() {
       <p>Camera or photo-library permission is used when you choose photos for an avatar, journey or memory. Selected uploads are stored through Supabase Storage. Photos can contain sensitive details, including embedded metadata, so review what you upload. Publishing content can make the selected photos, notes and location details available to others.</p>
     </section>
 
+    <section aria-labelledby="privacy-connections" className="space-y-3">
+      <h2 id="privacy-connections" className={heading}>Friends, follows, reports and blocks</h2>
+      <p>If you send or answer a friend request or follow someone, we store that connection, its status and related inbox notices. The other person can see requests you send them. Profiles can show the number of friends and followers.</p>
+      <p>If you report a journey or a person, we store who made the report, what was reported, the reason and any details you add, so that we can review it. If you block someone, we store the block and end any friend or follow connection between you. The app also keeps your block list on your device and removes it when you sign out.</p>
+      <p>When you accept our Terms of Service in the app, we record the version you accepted and the time.</p>
+    </section>
+
     <section aria-labelledby="privacy-location" className="space-y-3">
       <h2 id="privacy-location" className={heading}>Maps and location</h2>
       <p>Mapbox provides maps, place search and road-route calculations. These features can send Mapbox map requests, search text and relevant coordinates, including your current position and next stop when you use location-based routing.</p>
+      <p>In the mobile app, if you have already allowed location access, place search on the home screen can also send your device&apos;s last known position to Mapbox to show nearby results first.</p>
+      <p>The Mapbox software in the mobile app can also send Mapbox location and usage data that Mapbox describes as unidentified. This is on by default. To turn it off, tap the information button on a map and use the telemetry setting.</p>
+      <p>If you choose Open in Google Maps, the location of your next stop is passed to Google Maps. We do not include your current position in that link; Google Maps handles your location under its own settings.</p>
       <p>On the website, active Travel Mode can use browser location permission to record a private travelled track, including GPS coordinates, times and accuracy. Signed-in track features can sync that private history to Supabase and keep a browser recovery buffer. Public journey pages and remixes do not include that private GPS history.</p>
       <p>On mobile, Travel Mode uses foreground location while active and does not upload a GPS route history. Unfinished-trip state can be saved locally for recovery. A separate, explicit action to use your current location for a memory or stop can save those coordinates as journey content; its visibility then follows the content you save or publish.</p>
       <p>You can decline or revoke location, camera and photo permissions in your browser or device settings. Features that depend on a permission may then be unavailable. Background tracking is not guaranteed.</p>
@@ -43,12 +53,25 @@ export default function PrivacyPage() {
       <p>If you email support, we use your email address and the information in your message to respond and investigate the request. Service and security records may also be needed to diagnose failures, prevent abuse or meet applicable obligations.</p>
     </section>
 
+    <section aria-labelledby="privacy-security" className="space-y-3">
+      <h2 id="privacy-security" className={heading}>How we protect information</h2>
+      <p>Information sent between the app or website and our service providers is encrypted in transit using HTTPS. Sign-in and passwords are handled by Supabase Auth. Database access rules limit private drafts, saved journeys and private travel records to the account that owns them.</p>
+      <p>No online service can guarantee complete security. If you think your account has been accessed without permission, contact us at the support address below.</p>
+    </section>
+
     <section aria-labelledby="privacy-controls" className="space-y-3">
       <h2 id="privacy-controls" className={heading}>Your choices, retention and deletion</h2>
       <p>You can edit available profile fields and use the app&apos;s controls to change or delete your own journeys and drafts. You can also revoke Journey&apos;s Google access through your Google Account settings. Revoking Google access does not itself delete your Journey account or saved content.</p>
       <p>For account deletion, access or correction requests that the app does not provide directly, contact the support address below. We may need to verify that you control the account before acting. Removing a journey is not the same as deleting every uploaded file or independent remix; copies already made by other people may remain.</p>
       <p>You can request deletion without reinstalling the app or signing in to this website. See <Link href="/delete-account" className="font-medium text-accent underline underline-offset-4">Request account deletion</Link> for the support address, what to include and the data covered. Opening an email draft does not send a request or delete an account.</p>
-      <p>Information may be retained while needed to operate your account and requested features, handle support or security issues, or meet applicable obligations. Local recovery data can expire when the app next reads it. Deletion can be subject to backup and security retention; we do not promise an immediate purge of all copies.</p>
+      <p>How long we keep information:</p>
+      <ul className="list-disc space-y-2 pl-6">
+        <li><strong>Account and content:</strong> while your account is open, unless you delete the content sooner.</li>
+        <li><strong>After an account deletion request:</strong> we delete your account and its associated data within 30 days of your request, once we have verified that you control the account.</li>
+        <li><strong>Reports:</strong> up to 90 days, after which they are cleared when our next report cleanup runs. A report can remain for that time after an account is deleted, without its link to that account.</li>
+        <li><strong>Backups and security records:</strong> copies may remain for a limited time after deletion, until they expire or are no longer needed for security or legal reasons.</li>
+        <li><strong>Data on your device:</strong> until it expires, or you clear the app or browser storage.</li>
+      </ul>
     </section>
 
     <section aria-labelledby="privacy-changes" className="space-y-3">
