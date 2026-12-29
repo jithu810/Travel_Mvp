@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { playStoreUrl, testerEmailUrl } from '@/lib/app-store';
+import { helloEmail } from '@/lib/contact';
 import { PhonePreview } from './phone-preview';
 import { TripWalk } from './trip-walk';
 import styles from './landing.module.css';
@@ -68,7 +69,7 @@ export function AppLanding() {
     </main>
 
     <footer className={styles.footer}>
-      <nav aria-label="Support and legal"><Link href="/discover">Explore journeys</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/delete-account">Delete account</Link><a href="mailto:sreejith1043@gmail.com">Contact</a></nav>
+      <nav aria-label="Support and legal"><Link href="/discover">Explore journeys</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/delete-account">Delete account</Link><a href={`mailto:${helloEmail}`}>Contact</a></nav>
       <p>Photos: Munnar from <a href="https://unsplash.com/photos/zoxqwWXy-EE">Unsplash</a>. Kochi: <a href="https://commons.wikimedia.org/wiki/File:Chinese_Fishing_Nets_Cochin.jpg">Brian Snelson</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, cropped.</p>
     </footer>
   </div>;

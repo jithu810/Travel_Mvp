@@ -2,16 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/legal/legal-page';
 import { publicMetadata } from '@/lib/seo/metadata';
+import { privacyEmail } from '@/lib/contact';
 
 export const metadata: Metadata = {
   ...publicMetadata('Request account deletion', 'How to request deletion of your Journey Buddy account and associated data.', '/delete-account'),
   title: { absolute: 'Request account deletion | Journey Buddy' },
 };
 
-const supportEmail = 'sreejith1043@gmail.com';
 const subject = 'Journey account deletion request';
 const body = 'I would like to delete my Journey Buddy account and associated data.\n\nAccount email: \nUsername (if known): \n\nPlease verify my ownership and confirm when the request has been completed.';
-const requestUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const requestUrl = `mailto:${privacyEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 const heading = 'text-xl font-semibold text-foreground';
 
 export default function DeleteAccountPage() {
@@ -21,7 +21,7 @@ export default function DeleteAccountPage() {
     <section aria-labelledby="deletion-request" className="space-y-3">
       <h2 id="deletion-request" className={heading}>Send your request</h2>
       <ol className="list-decimal space-y-2 pl-6">
-        <li>Email <a href={`mailto:${supportEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{supportEmail}</a> from the email address linked to your Journey account, if you can access it.</li>
+        <li>Email <a href={`mailto:${privacyEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{privacyEmail}</a> from the email address linked to your Journey account, if you can access it.</li>
         <li>Use the subject <strong>{subject}</strong>. Include your account email and username, if known, and say that you want your account and associated data deleted.</li>
         <li>Support will need to verify account ownership before deletion. If you cannot access your account email, explain that in your message so support can discuss verification.</li>
       </ol>

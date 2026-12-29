@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { privacyEmail, supportEmail } from '@/lib/contact';
 
 export function LegalPage({ title, children, updated = { dateTime: '2026-10-31', label: '31 October 2026' } }: { title: string; children: ReactNode; updated?: { dateTime: string; label: string } }) {
   return <article className="mx-auto max-w-3xl space-y-8 pb-6 text-sm leading-7 text-muted sm:text-base">
@@ -16,7 +17,7 @@ export function LegalPage({ title, children, updated = { dateTime: '2026-10-31',
     {children}
     <section aria-labelledby="legal-contact" className="space-y-2 rounded-2xl border border-line bg-inset p-5">
       <h2 id="legal-contact" className="text-xl font-semibold text-foreground">Contact us</h2>
-      <p>For support, privacy questions or account requests, email <a href="mailto:sreejith1043@gmail.com" className="break-all font-medium text-accent underline underline-offset-4">sreejith1043@gmail.com</a>. Please do not send passwords or sign-in codes.</p>
+      <p>For help using Journey Buddy, email <a href={`mailto:${supportEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{supportEmail}</a>. For privacy questions or account deletion, access and correction requests, email <a href={`mailto:${privacyEmail}`} className="break-all font-medium text-accent underline underline-offset-4">{privacyEmail}</a>. Please do not send passwords or sign-in codes.</p>
     </section>
   </article>;
 }
