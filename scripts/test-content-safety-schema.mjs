@@ -1,5 +1,5 @@
 // LOCAL ONLY: in-memory PGlite (scripts/lib/offline-db.mjs) with synthetic fixtures. No hosted DSNs, credentials or environment files.
-// Covers 20261225120000_content_safety_v1 (guard/rollback, catalog/ACL, report, block side effects, blocked list, terms,
+// Covers 20261225043848_content_safety_v1 (guard/rollback, catalog/ACL, report, block side effects, blocked list, terms,
 // retention, deletion) and executes every SQL block of docs/content-safety-moderation.md.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

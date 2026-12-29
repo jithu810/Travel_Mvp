@@ -54,7 +54,7 @@ export default async function HomePage() {
       </div>
       <div className="relative mx-4 -mt-8 sm:mx-10"><DestinationSearch /></div>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 px-4 text-sm sm:px-10"><span className="text-muted">Start somewhere:</span>{quickDestinations.map(destination => <Link key={destination.slug} href={`/destination/${destination.slug}`} className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent">{destination.name}<span aria-hidden="true">↗</span></Link>)}</div>
-      <nav aria-label="Discover Journey Creator" className="mt-2 flex flex-wrap gap-x-5 px-4 text-sm sm:px-10"><a href="#journeys-heading" className="inline-flex min-h-11 items-center font-medium text-accent">Discover journeys ↓</a><Link href="/explore" className="inline-flex min-h-11 items-center font-medium text-accent">Explore the world ↗</Link><a href="#styles-heading" className="inline-flex min-h-11 items-center font-medium text-accent">Choose your travel style ↓</a></nav>
+      <nav aria-label="Discover Journey Buddy" className="mt-2 flex flex-wrap gap-x-5 px-4 text-sm sm:px-10"><a href="#journeys-heading" className="inline-flex min-h-11 items-center font-medium text-accent">Discover journeys ↓</a><Link href="/explore" className="inline-flex min-h-11 items-center font-medium text-accent">Explore the world ↗</Link><a href="#styles-heading" className="inline-flex min-h-11 items-center font-medium text-accent">Choose your travel style ↓</a></nav>
     </section>
     <div className="max-w-xl"><JourneySearch /></div>
     <WelcomeCard />

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function LegalPage({ title, children, updated = { dateTime: '2026-10-31', label: '31 October 2026' } }: { title: string; children: ReactNode; updated?: { dateTime: string; label: string } }) {
   return <article className="mx-auto max-w-3xl space-y-8 pb-6 text-sm leading-7 text-muted sm:text-base">
     <header className="space-y-3 border-b border-line pb-6">
-      <p className="text-xs font-semibold tracking-widest uppercase text-accent">Journey Buddy / Journey Creator</p>
+      <p className="text-xs font-semibold tracking-widest uppercase text-accent">Journey Buddy</p>
       <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
       <p className="text-sm text-muted">Last updated <time dateTime={updated.dateTime}>{updated.label}</time></p>
       <nav aria-label="Legal information" className="flex flex-wrap gap-x-5 gap-y-1">
