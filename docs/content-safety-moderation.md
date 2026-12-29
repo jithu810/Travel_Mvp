@@ -234,6 +234,12 @@ from (
 
 Then run B again.
 
+### Changing or undoing only the required terms version (CHANGES LIVE DATA)
+
+Don't use D for this. Add a new migration that replaces `private.safety_required_terms()`, as
+`terms_version_2026_12_29` does. To undo that change, return `'2026-12-25'` again. Acceptances are kept;
+anyone who accepted only the other version is asked again the next time the app checks.
+
 ### D. Back out (CHANGES LIVE DATA)
 
 This **deletes all content reports and terms acceptances**; export them first if you need them. Rows

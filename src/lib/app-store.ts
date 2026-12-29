@@ -1,4 +1,6 @@
-export const testerEmailUrl = 'mailto:sreejith1043@gmail.com?subject=Journey%20Buddy%20tester';
+import { helloEmail } from './contact';
+
+export const testerEmailUrl = `mailto:${helloEmail}?subject=Journey%20Buddy%20tester`;
 
 /** Set NEXT_PUBLIC_PLAY_STORE_URL on launch day; until then the landing page recruits testers. */
 export function playStoreUrl(value = process.env.NEXT_PUBLIC_PLAY_STORE_URL): string | null {
