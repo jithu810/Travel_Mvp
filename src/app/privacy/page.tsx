@@ -62,11 +62,12 @@ export default function PrivacyPage() {
     <section aria-labelledby="privacy-controls" className="space-y-3">
       <h2 id="privacy-controls" className={heading}>Your choices, retention and deletion</h2>
       <p>You can edit available profile fields and use the app&apos;s controls to change or delete your own journeys and drafts. You can also revoke Journey&apos;s Google access through your Google Account settings. Revoking Google access does not itself delete your Journey account or saved content.</p>
-      <p>For account deletion, access or correction requests that the app does not provide directly, contact the support address below. We may need to verify that you control the account before acting. Removing a journey is not the same as deleting every uploaded file or independent remix; copies already made by other people may remain.</p>
+      <p>For account deletion, access or correction requests that the app does not provide directly, contact the support address below. We may need to verify that you control the account before acting. Removing a journey does not delete its uploaded photos straight away; the periods are listed below. Copies already made by other people may remain.</p>
       <p>You can request deletion without reinstalling the app or signing in to this website. See <Link href="/delete-account" className="font-medium text-accent underline underline-offset-4">Request account deletion</Link> for the support address, what to include and the data covered. Opening an email draft does not send a request or delete an account.</p>
       <p>How long we keep information:</p>
       <ul className="list-disc space-y-2 pl-6">
         <li><strong>Account and content:</strong> while your account is open, unless you delete the content sooner.</li>
+        <li><strong>Photos you delete or replace, including photos in deleted journeys:</strong> removed from our storage within 30 days. If another person&apos;s copy of your published journey still uses a photo, that photo remains while the copy does.</li>
         <li><strong>After an account deletion request:</strong> we delete your account and its associated data within 30 days of your request, once we have verified that you control the account.</li>
         <li><strong>Reports:</strong> up to 90 days, after which they are cleared when our next report cleanup runs. A report can remain for that time after an account is deleted, without its link to that account.</li>
         <li><strong>Backups and security records:</strong> copies may remain for a limited time after deletion, until they expire or are no longer needed for security or legal reasons.</li>
