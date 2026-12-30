@@ -11,6 +11,9 @@ const stops = [
   { name: 'Sundarapandiapuram', latitude: 8.97222, longitude: 77.39017 },
 ];
 
+// Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); });
+
 test('published story preserves order, photos, days, map selection and public privacy', async ({ page, request }, info) => {
   test.setTimeout(90000);
   const ids = [crypto.randomUUID(), crypto.randomUUID()];
@@ -76,11 +79,6 @@ test('published story preserves order, photos, days, map selection and public pr
     const creator = page.getByRole('region', { name: 'About the creator' });
     await expect(creator.getByRole('link', { name: 'View Profile' })).toHaveAttribute('href', /\/profile\//);
     await creator.scrollIntoViewIfNeeded();
-    if (info.project.name === 'mobile') {
-      const link = (await creator.getByRole('link').boundingBox())!;
-      const nav = (await page.getByRole('navigation', { name: 'Mobile navigation' }).boundingBox())!;
-      expect(link.y + link.height).toBeLessThanOrEqual(nav.y);
-    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('journey-story.png'), fullPage: true });
     await page.goto(`/journey/${ids[1]}`);

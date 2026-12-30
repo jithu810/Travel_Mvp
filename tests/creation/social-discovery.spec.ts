@@ -57,8 +57,8 @@ test('public discovery ranks likes, sorts publication, searches stories and keep
     await expect(page.getByRole('link', { name: `Open journey: ${prefix} private` })).toHaveCount(0);
     await page.getByRole('link', { name: `Open journey: ${titles[0]}` }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[0]);
-    await expect(page.getByRole('link', { name: 'Use This Journey', exact: true })).toHaveAttribute('href', '#journey-route');
-    await expect(page.getByRole('button', { name: 'Remix This Journey', exact: true })).toBeVisible();
+    if (info.project.name !== 'mobile') await expect(page.getByRole('link', { name: 'Use This Journey', exact: true })).toHaveAttribute('href', '#journey-route');
+    await expect(page.getByRole('button', { name: info.project.name === 'mobile' ? 'Remix' : 'Remix This Journey', exact: true })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://journey.example/journey/${ids[0]}`);
   } finally { await remove(request, ids); }
 });
@@ -106,7 +106,7 @@ test('Home and Explore are usable at all six discovery viewports', async ({ page
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`explore-${width}.png`), fullPage: true });
       await page.getByRole('link', { name: `Open journey: ${title}` }).click(); await expect(page).toHaveURL(`/journey/${id}`);
-      await page.getByRole('link', { name: 'View Profile', exact: true }).click(); await expect(page).toHaveURL('/profile/creator_a');
+      await page.getByRole('link', { name: /^View (creator profile: .+|Profile)$/ }).click(); await expect(page).toHaveURL('/profile/creator_a');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
     expect(errors).toEqual([]);

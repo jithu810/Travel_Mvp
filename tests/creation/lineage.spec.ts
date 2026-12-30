@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 const owner = '10000000-0000-0000-0000-000000000001';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: owner, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
@@ -22,8 +22,12 @@ async function update(request: APIRequestContext, id: string, fields: Record<str
 }
 async function remove(request: APIRequestContext, id: string) { await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 
+/** Phones keep credits and remixes in the About panel. */
+async function openAbout(page: Page) { if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'About this journey' }).click(); }
+
 test('original, multi-generation sources, root, public remixes and deletion remain safe', async ({ page, request }, info) => {
   test.setTimeout(120000);
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website sections; phones are covered below.
   const prefix = `Lineage ${info.project.name} ${Date.now()}`, ids: string[] = [];
   try {
     const a = await create(request, prefix + ' original'); ids.push(a);
@@ -69,6 +73,7 @@ test('original, multi-generation sources, root, public remixes and deletion rema
 });
 
 test('private source stays hidden even from its signed-in owner and stops root traversal', async ({ page, request, context }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website sections; phones are covered below.
   const prefix = `Private lineage ${info.project.name} ${Date.now()}`, ids: string[] = [];
   try {
     const a = await create(request, prefix + ' secret'); ids.push(a);
@@ -107,7 +112,7 @@ test('lineage sections and navigation are readable at all six required viewports
     const c = await remix(request, b, prefix + ' memories from our weekend', 'published', own); ids.push(c);
     for (let i = 0; i < 4; i++) ids.push(await remix(request, b, `${prefix} supporting story ${i}`, 'published', own));
     for (const [width, height] of [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]]) {
-      await page.setViewportSize({ width, height }); await page.goto(`/journey/${b}`);
+      await page.setViewportSize({ width, height }); await page.goto(`/journey/${b}`); await openAbout(page);
       const origin = page.getByRole('region', { name: 'Journey origin' });
       await origin.scrollIntoViewIfNeeded(); await expect(origin).toBeVisible();
       await origin.screenshot({ path: info.outputPath(`origin-${width}.png`) });
@@ -122,7 +127,7 @@ test('lineage sections and navigation are readable at all six required viewports
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`lineage-${width}.png`), fullPage: true });
       const target = inspired.getByRole('link').first(); const box = await target.boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44);
-      await target.click(); await expect(page.getByRole('region', { name: 'Journey origin' })).toContainText(prefix + ' an independent coastal story with friends');
+      await target.click(); await expect(page).not.toHaveURL(`/journey/${b}`); await openAbout(page); await expect(page.getByRole('region', { name: 'Journey origin' })).toContainText(prefix + ' an independent coastal story with friends');
       await page.getByRole('region', { name: 'Journey origin' }).getByRole('link', { name: 'By Test Creator · @creator_a' }).click();
       await expect(page).toHaveURL('/profile/creator_a');
     }
@@ -138,6 +143,8 @@ test('long source and remix titles wrap without overflow on small screens', asyn
     const c = await remix(request, b, 'Memories'.repeat(25)); ids.push(c);
     for (const width of [360, 390, 412]) {
       await page.setViewportSize({ width, height: 800 }); await page.goto(`/journey/${b}`);
+      if (width < 768) await expect(page.getByRole('link', { name: /^Remixed from Coast/ })).toBeVisible();
+      await openAbout(page);
       await page.getByRole('region', { name: 'Journey origin' }).scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.getByRole('region', { name: 'Inspired journeys' }).scrollIntoViewIfNeeded();

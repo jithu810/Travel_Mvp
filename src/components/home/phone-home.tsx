@@ -3,16 +3,15 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type MouseEvent, type PointerEvent } from 'react';
 import { DestinationSearch } from '@/components/destination/destination-search';
 import { TravelImage } from '@/components/ui/travel-image';
 import { playStoreUrl } from '@/lib/app-store';
+import { useIsPhone } from '@/lib/use-phone';
 import { arcCopies, arcMiddle, journeyFacts, nearestSheet, sheetHeights, type PhoneJourney, type SheetSize } from '@/lib/discovery/phone-home';
 import styles from './phone-home.module.css';
 
 const PhoneGlobe = dynamic(() => import('./phone-globe').then(module => module.PhoneGlobe), { ssr: false });
-const phone = '(max-width: 767px)';
-function watchPhone(change: () => void) { const query = window.matchMedia(phone); query.addEventListener('change', change); return () => query.removeEventListener('change', change); }
 
 function Facts({ journey, likes = false }: { journey: PhoneJourney; likes?: boolean }) {
   return <span className={styles.facts}>
@@ -94,7 +93,7 @@ function Wheel({ journeys, selectedId, onLocate }: { journeys: PhoneJourney[]; s
 export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourney[]; signedIn: boolean; error: boolean }) {
   const router = useRouter();
   const screen = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
-  const isPhone = useSyncExternalStore(watchPhone, () => window.matchMedia(phone).matches, () => false);
+  const isPhone = useIsPhone();
   const [layout, setLayout] = useState({ height: 0, menu: 86 });
   const [size, setSize] = useState<SheetSize>('collapsed');
   const [drag, setDrag] = useState<number | null>(null);

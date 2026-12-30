@@ -16,6 +16,9 @@ test("geometry follows stored sequence and never nearest-neighbor order", () => 
   expect(buildMapData([]).markers).toEqual([]);
 });
 
+// Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); });
+
 test("anonymous detail, linked map/timeline, login prompts, share and mobile layout", async ({ page }, testInfo) => {
   const requests: string[] = [];
   const errors: string[] = [];

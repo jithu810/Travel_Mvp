@@ -14,7 +14,9 @@ test('valid stops, empty lists and missing or sparse day assignments', () => {
   expect(calculate([stop(1), stop(1), stop(2, { name: ' ' }), stop(3, { sequence: NaN }), null as unknown as JourneyStop, stop(4, { id: 'undefined' })]).stopCount).toBe(1);
 });
 
-test('existing demo stops keep their zero-based ordering and omit invented days or photos', async ({ page }) => {
+test('existing demo stops keep their zero-based ordering and omit invented days or photos', async ({ page }, info) => {
+  // Phones show the snapshot in the About panel.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/journey/demo-goa-couple');
   const snapshot = page.getByRole('region', { name: 'Journey snapshot' });
   await expect(snapshot).toContainText('4 stops');
