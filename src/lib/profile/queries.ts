@@ -5,6 +5,16 @@ import { normalize, type PublicRow } from '@/lib/discovery/queries';
 import { resolveMedia } from '@/lib/journey/media';
 import { safeImage } from '@/lib/journey/detail';
 export type PublicProfile = { id: string; username: string; display_name: string | null; bio: string | null; avatar_path: string | null; published_count: number };
+export type ProfileStats = { friends: number | null; followers: number | null };
+const count = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+/** Public buddy and follower counts. Never throws: a count that cannot be loaded is null and shows as a dash, like the app. */
+export async function profileStats(client: SupabaseClient<Database>,profileId: string): Promise<ProfileStats> {
+  try {
+    const { data } = await client.rpc('get_profile_stats',{ target_id: profileId });
+    const stats = (data || {}) as Record<string, unknown>;
+    return { friends: count(stats.friends),followers: count(stats.followers) };
+  } catch { return { friends: null,followers: null }; }
+}
 export async function accountJourneys(client: SupabaseClient<Database>,collection: 'published' | 'drafts' | 'saved',ownerId?: string) {
   const { data,error } = await client.rpc('get_account_journeys',{ collection,...(ownerId ? { owner_id: ownerId } : {}) });
   if (error) throw new Error('Journeys could not be loaded. Please try again.');

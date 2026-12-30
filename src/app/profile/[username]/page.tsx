@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getSupabaseConfig } from '@/lib/env';
-import { accountJourneys,publicProfile } from '@/lib/profile/queries';
+import { accountJourneys, publicProfile, profileStats } from '@/lib/profile/queries';
 import { CreatorAvatar } from '@/components/journey/creator-avatar';
 import { JourneyGrid } from '@/components/journey/journey-grid';
 import { PhoneProfile } from '@/components/profile/phone-profile';
@@ -28,7 +28,7 @@ export default async function PublicProfilePage({ params,searchParams }: { param
   const owner = user?.id === profile.id;
   const query = await searchParams;
   const drafts = owner && query.tab === 'drafts';
-  const journeys = await accountJourneys(client,drafts ? 'drafts' : 'published',profile.id);
+  const [journeys, stats] = await Promise.all([accountJourneys(client,drafts ? 'drafts' : 'published',profile.id), profileStats(client,profile.id)]);
   // Shared by the phone and website layouts.
   const notice = owner && (query.updated || query.deleted) && <p role="status" className="text-sm text-accent">{query.deleted ? 'Journey deleted. Remixed copies are unaffected.' : 'Profile saved.'}</p>;
   const empty = <EmptyState title={drafts ? 'No drafts yet.' : 'No public journeys yet.'}><p>{owner ? 'Your journeys will appear here. Create your first journey and share your route with other travelers.' : 'This traveler hasn’t shared a journey yet. Explore other destinations and routes in the meantime.'}</p><Link href={owner ? '/create' : '/explore'} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-brand px-5 font-semibold text-white">{owner ? 'Create Journey' : 'Explore Journeys'}</Link></EmptyState>;
@@ -38,7 +38,7 @@ export default async function PublicProfilePage({ params,searchParams }: { param
       mainEntity: { '@type': 'Person', name: profile.display_name || profile.username, alternateName: `@${profile.username}`, ...(profile.bio ? { description: profile.bio } : {}) },
     }} />}
     {/* Phones get the mobile app's profile screen; wider screens keep the website layout. */}
-    <PhoneProfile profile={profile} journeys={journeys} owner={owner} drafts={drafts} notice={notice} empty={empty} />
+    <PhoneProfile profile={profile} stats={stats} journeys={journeys} owner={owner} drafts={drafts} notice={notice} empty={empty} />
     <div className="hidden space-y-8 md:block">
     {notice}
     <section aria-label="Traveler profile" className="flex flex-col items-start gap-4 border-b border-line pb-6 sm:flex-row sm:gap-6">

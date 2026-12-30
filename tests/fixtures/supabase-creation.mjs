@@ -59,6 +59,8 @@ const server=http.createServer(async(request,response)=>{
     const p=[...profiles.values()].find(p=>p.username.toLowerCase()===body.handle?.toLowerCase());
     return json(p ? { ...p,published_count:[...journeys.values()].filter(j=>j.user_id===p.id && j.status==='published').length } : null);
   }
+  // The third account has a broken follower count, to check that the page shows a dash.
+  if (url.pathname==='/rest/v1/rpc/get_profile_stats') return json({ friends:body.target_id===owner ? 3 : 0,followers:body.target_id===fresh ? null : body.target_id===owner ? 1284 : 0,following:0 });
   if (url.pathname==='/rest/v1/rpc/get_account_journeys') {
     return json([...journeys.values()].filter(j=>body.collection==='saved' ? uid && j.status==='published' && saves.has(relation(j.id)) : j.user_id===body.owner_id && (body.collection==='drafts' ? uid===body.owner_id && j.status==='draft' : j.status==='published')).map(card));
   }
