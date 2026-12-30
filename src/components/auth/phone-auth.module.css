@@ -1,0 +1,57 @@
+/* Phone login, sign-up and email confirmation: sizes and colours follow the mobile app's sign-in screen. Wider screens are untouched. */
+@media (min-width: 768px) { .phoneOnly { display: none; } }
+@media (max-width: 767px) {
+  .scene, .sheet {
+    color: #fff;
+    background: linear-gradient(180deg, rgba(16,36,62,.12) 0%, rgba(16,36,62,.65) 24%, rgba(16,36,62,.9) 58%, #10243e 90%), url('/images/app/sunset-road.jpg') center / cover no-repeat, #10243e;
+  }
+  /* Fills the page behind the tab bar: the margins cancel the site frame's padding. */
+  .scene {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    min-height: 100dvh;
+    margin: -24px -20px calc(-6rem - env(safe-area-inset-bottom));
+    padding: calc(env(safe-area-inset-top) + 4px) 22px calc(env(safe-area-inset-bottom) + 92px);
+    border: 0;
+    border-radius: 0;
+  }
+  .scene > * { margin-top: 0; margin-bottom: 0; }
+  .sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: calc(env(safe-area-inset-top) + 12px) 22px calc(env(safe-area-inset-bottom) + 12px); border-radius: 0; }
+  .sheet > p { color: #f6f4f2; }
+  .sheet > button { border-color: rgba(255,255,255,.45); color: #fff; }
+
+  .back { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 22px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.45); border-radius: 22px; background: rgba(255,255,255,.08); color: #fff; }
+  .scene > .title { display: flex; align-items: center; min-height: 52px; padding-left: 56px; font-family: inherit; font-size: 17px; line-height: 22px; font-weight: 500; }
+  .brand { display: flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 52px; font-size: 16px; font-weight: 700; letter-spacing: -.4px; color: #fff; }
+  /* Takes only spare height, so small phones never scroll because of it. */
+  .space { flex: 1 1 0; max-height: 160px; }
+
+  .eyebrow { font-size: 10px; line-height: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #ffd18b; }
+  .heading { margin-top: 6px; font-family: Georgia, serif; font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -1px; color: #fff; }
+  .scene > .heading { margin-top: 6px; }
+  .scene > .body { margin-top: 6px; font-size: 14px; line-height: 20px; color: #f6f4f2; }
+  .scene > .body a, .scene > .explore { color: #fff; }
+  .scene > .explore { align-self: center; font-size: 13px; }
+  .scene > .alert { margin-top: 8px; }
+  .action { margin-top: 18px; }
+  .scene:has(.signup) :is(.welcome, .body) { display: none; }
+
+  .form { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .form > * { margin: 0; }
+  .form label { font-size: 13px; line-height: 16px; font-weight: 500; color: #fff; }
+  .form input { min-height: 44px; margin-top: 3px; padding: 10px 14px; border: 1px solid rgba(255,255,255,.85); border-radius: 13px; background: rgba(255,255,255,.2); font-size: 16px; line-height: 20px; color: #fff; box-shadow: 0 0 10px rgba(255,255,255,.12), inset 0 1px 3px rgba(255,255,255,.25); }
+  .form .submit, .action button { min-height: 48px; border: 1px solid #ffa37b; border-radius: 14px; background: linear-gradient(110deg, #ff6052 0%, #ff702d 100%); font-size: 16px; line-height: 22px; color: #27140f; box-shadow: 0 4px 14px rgba(255,96,65,.3); }
+  .form [role='status'] { color: #fff; }
+  .form .switch { font-size: 13px; font-weight: 500; text-decoration: none; }
+  .terms { font-size: 12px; line-height: 18px; text-align: center; color: #f6f4f2; }
+  .terms a { font-weight: 700; text-decoration: underline; }
+  .intro > p:last-child { margin-top: 6px; font-size: 14px; line-height: 20px; color: #f6f4f2; }
+}
+@media (min-width: 640px) and (max-width: 767px) { .scene { margin: -40px -32px calc(-6rem - env(safe-area-inset-bottom)); } }
+@media (max-width: 767px) and (max-height: 620px) {
+  .heading { font-size: 32px; line-height: 38px; }
+}
+/* State marker used by the selectors above. */
+.signup { position: relative; }
