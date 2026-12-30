@@ -7,6 +7,8 @@ const goa = '/explore?destination=Goa&label=Goa%2C+India&mapbox=test-goa&lat=15.
 
 test('real world globe, grouped marker preview, destination/filter history and public detail', async ({ page, request }, info) => {
   test.setTimeout(90000);
+  // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -32,11 +34,6 @@ test('real world globe, grouped marker preview, destination/filter history and p
   // Grouped previews deliberately scroll rather than covering the mobile map.
   // Reach this journey when earlier fixtures occupy the first visible rows.
   await view.scrollIntoViewIfNeeded();
-  if (info.project.name === 'mobile') {
-    const rect = await view.boundingBox();
-    const nav = await page.getByRole('navigation', { name: 'Mobile navigation' }).boundingBox();
-    expect(rect!.y + rect!.height).toBeLessThan(nav!.y);
-  }
   await page.screenshot({ path: info.outputPath('world-preview.png') });
   await preview.press('Escape');
   await expect(preview).toHaveCount(0);

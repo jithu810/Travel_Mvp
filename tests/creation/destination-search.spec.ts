@@ -74,11 +74,12 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
   expect(selected.searchParams.get('mapbox')).toBe('mapbox-Paris');
   expect(selected.searchParams.get('lat')).toBe('48.85');
   expect(selected.searchParams.get('lng')).toBe('2.35');
-  await expect(page.getByText('No journeys here yet.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No journeys here yet.', exact: true })).toBeVisible();
   await expect(page.getByTestId('journey-card')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Login / Profile', exact: true })).toBeVisible();
+  const phone = testInfo.project.name === 'mobile'; // Phones show the app-like Explore: login is in the menu and filters are behind a button.
+  await expect(page.getByRole('link', { name: phone ? 'Login' : 'Login / Profile', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('No journeys here yet.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No journeys here yet.', exact: true })).toBeVisible();
   await input.fill('Goa');
   await expect(page.getByRole('option', { name: 'Goa, India', exact: true })).toBeVisible();
   await input.press('ArrowDown');
@@ -86,6 +87,7 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
   await expect(page).toHaveURL(/destination=Goa/);
   await expect(page.getByRole('link', { name: `Open journey: ${titles[0]}` })).toBeVisible();
   const before = new URL(page.url());
+  if (phone) await page.locator('[data-phone-screen] summary').click();
   await page.getByRole('navigation', { name: 'Traveler type filters' }).getByRole('link', { name: 'Couple', exact: true }).click();
   await expect(page).toHaveURL(/traveler=couple/);
   const after = new URL(page.url());

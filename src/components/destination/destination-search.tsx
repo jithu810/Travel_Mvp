@@ -107,13 +107,13 @@ export function DestinationSearch({ filters = {}, journeySearch, compact = false
   }} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) { ++generation.current; setOpen(false); setLoading(false); }
   }}>
-    <label htmlFor={id} className={journeySearch ? "mb-2 block text-sm font-medium text-muted" : "sr-only"}>{journeySearch ? "Search journeys, places or travelers" : "Search destinations"}</label>
+    <label htmlFor={id} className={journeySearch && !compact ? "mb-2 block text-sm font-medium text-muted" : "sr-only"}>{journeySearch ? "Search journeys, places or travelers" : "Search destinations"}</label>
     {journeySearch && <p id={`${id}-help`} className="sr-only">Press Enter to search journeys and travelers. Use the arrow keys to choose a destination.</p>}
     <div className={compact ? "flex h-12 items-center gap-2 rounded-full border border-line bg-surface px-3" : "flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 pl-4 shadow-lg shadow-black/5 sm:p-3 sm:pl-5"}>
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5 shrink-0 text-muted"><circle cx="10" cy="10" r="6" stroke="currentColor" strokeWidth="1.8" /><path d="m15 15 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       <input id={id} type="search" role="combobox" autoComplete="off" maxLength={journeySearch ? 120 : 200} aria-describedby={journeySearch ? `${id}-help` : undefined} aria-autocomplete="list" aria-expanded={open}
         aria-controls={open ? `${id}-suggestions` : undefined} aria-activedescendant={open && optionCount > 0 ? `${id}-option-${active}` : undefined}
-        value={query} placeholder={journeySearch ? "Search journeys, places or travelers..." : compact ? "Search destinations..." : "Where do you want to go?"} className="min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted"
+        value={query} placeholder={journeySearch ? compact ? "Search journeys & places..." : "Search journeys, places or travelers..." : compact ? "Search destinations..." : "Where do you want to go?"} className="min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted"
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={event => {
           ++generation.current; setQuery(event.target.value); setResults([]); setActive(0); setSearched(false); setLoading(!!token && event.target.value.trim().length >= 2); setError(''); setOpen(true);
         }} onKeyDown={event => {
