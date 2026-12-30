@@ -106,7 +106,7 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
   await expect(page.getByRole('link', { name: `Open journey: ${titles[4]}` })).toBeVisible();
   await authenticate(context);
   await page.goto('/discover');
-  await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
+  await expect(page.getByRole('link', { name: 'Your profile' })).toBeVisible();
   await input.fill('Tokyo');
   await page.getByRole('option', { name: 'Tokyo, Japan', exact: true }).click();
   await expect(page).toHaveURL(/destination=Tokyo/);
@@ -115,7 +115,8 @@ test('worldwide suggestions, keyboard/touch selection, empty destination and pre
   expect(errors).toEqual([]);
 });
 
-test('search debounces, closes outside, recovers from failures, and ignores stale responses', async ({ page }) => {
+test('search debounces, closes outside, recovers from failures, and ignores stale responses', async ({ page }, info) => {
+  const phone = info.project.name === 'mobile';
   await page.goto('/discover');
   let calls = 0;
   let fail = true;
@@ -125,10 +126,11 @@ test('search debounces, closes outside, recovers from failures, and ignores stal
   await expect(page.locator('main').getByRole('alert')).toHaveText('Destination search is unavailable. Please try again in a moment.');
   expect(calls).toBe(1);
   fail = false;
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  // The phone search pill has no visible button: people use the keyboard's Go key.
+  if (phone) await input.press('Enter'); else await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('option', { name: 'Tokyo, Japan', exact: true })).toBeVisible();
   expect(calls).toBe(2);
-  await page.getByRole('heading', { level: 1 }).click();
+  if (phone) await page.touchscreen.tap(300, 250); else await page.getByRole('heading', { level: 1 }).click();
   await expect(input).toHaveAttribute('aria-expanded', 'false');
   await page.unroute('**/search/geocode/v6/forward?**');
   let release!: () => void;

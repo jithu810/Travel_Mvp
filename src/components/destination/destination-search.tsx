@@ -6,7 +6,7 @@ import { getMapboxToken } from '@/lib/env';
 import { searchMapboxPlaces } from '@/lib/mapbox/geocoding';
 import { destinationFromFeature, destinationHref, destinationSearchTypes, type SelectedDestination } from '@/lib/discovery/selected-destination';
 
-export function DestinationSearch({ filters = {}, journeySearch }: { filters?: Record<string, string>; journeySearch?: { path: string; value: string } }) {
+export function DestinationSearch({ filters = {}, journeySearch, compact = false }: { compact?: boolean; filters?: Record<string, string>; journeySearch?: { path: string; value: string } }) {
   const router = useRouter();
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -109,11 +109,11 @@ export function DestinationSearch({ filters = {}, journeySearch }: { filters?: R
   }}>
     <label htmlFor={id} className={journeySearch ? "mb-2 block text-sm font-medium text-muted" : "sr-only"}>{journeySearch ? "Search journeys, places or travelers" : "Search destinations"}</label>
     {journeySearch && <p id={`${id}-help`} className="sr-only">Press Enter to search journeys and travelers. Use the arrow keys to choose a destination.</p>}
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 pl-4 shadow-lg shadow-black/5 sm:p-3 sm:pl-5">
+    <div className={compact ? "flex h-12 items-center gap-2 rounded-full border border-line bg-surface px-3" : "flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 pl-4 shadow-lg shadow-black/5 sm:p-3 sm:pl-5"}>
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5 shrink-0 text-muted"><circle cx="10" cy="10" r="6" stroke="currentColor" strokeWidth="1.8" /><path d="m15 15 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       <input id={id} type="search" role="combobox" autoComplete="off" maxLength={journeySearch ? 120 : 200} aria-describedby={journeySearch ? `${id}-help` : undefined} aria-autocomplete="list" aria-expanded={open}
         aria-controls={open ? `${id}-suggestions` : undefined} aria-activedescendant={open && optionCount > 0 ? `${id}-option-${active}` : undefined}
-        value={query} placeholder={journeySearch ? "Search journeys, places or travelers..." : "Where do you want to go?"} className="min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted"
+        value={query} placeholder={journeySearch ? "Search journeys, places or travelers..." : compact ? "Search destinations..." : "Where do you want to go?"} className="min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted"
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={event => {
           ++generation.current; setQuery(event.target.value); setResults([]); setActive(0); setSearched(false); setLoading(!!token && event.target.value.trim().length >= 2); setError(''); setOpen(true);
         }} onKeyDown={event => {
@@ -126,7 +126,7 @@ export function DestinationSearch({ filters = {}, journeySearch }: { filters?: R
             requestAnimationFrame(() => document.getElementById(`${id}-option-${next}`)?.scrollIntoView({ block: 'nearest' }));
           }
         }} />
-      <button type="submit" className="flex min-h-12 shrink-0 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:brightness-110 sm:px-6">Search</button>
+      <button type="submit" className={compact ? "sr-only" : "flex min-h-12 shrink-0 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:brightness-110 sm:px-6"}>Search</button>
     </div>
     {open && <div style={{ maxHeight: dropdown.height }} className={`absolute right-0 left-0 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-2 text-foreground shadow-xl ${dropdown.above ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
       <ul id={`${id}-suggestions`} role="listbox" aria-label={journeySearch ? "Journey search and destination suggestions" : "Destination suggestions"} aria-busy={loading}>

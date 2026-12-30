@@ -15,6 +15,8 @@ async function relation(request: APIRequestContext, table: string, user: string,
 
 test('own likes/saves personalize Home without leaking history across users or public SEO', async ({ page, request, context, browser }, info) => {
   test.setTimeout(180000);
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   const prefix = `Recommendations ${info.project.name} ${Date.now()}`, ids: [string, string][] = [];
   try {
     const source = await seed(request, prefix + ' saved source'); ids.push([source, other]);
@@ -60,6 +62,12 @@ test('recommendation cards wrap, remain keyboard accessible and preserve Home di
     await relation(request, 'saved_journeys', owner, source); await login(context, owner);
     for (const [width, height] of [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]]) {
       await page.setViewportSize({ width, height }); await page.goto('/discover');
+      if (width < 768) {
+        await expect(page.getByRole('list', { name: 'Recently shared journeys' })).toBeVisible();
+        await expect(page.getByRole('combobox', { name: 'Search destinations' })).toHaveCount(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        continue;
+      }
       const section = page.getByRole('region', { name: 'Journeys you may like.' });
       await expect(section.getByTestId('journey-card')).toHaveCount(3);
       const card = section.getByRole('link', { name: /^Open journey:/ }).first(); await card.focus(); await expect(card).toBeFocused();

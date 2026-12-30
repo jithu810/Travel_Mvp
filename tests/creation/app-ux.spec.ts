@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('first-visit welcome is optional, persistent, and never blocks navigation', async ({ page, context }, info) => {
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/discover');
   const welcome = page.getByRole('complementary', { name: 'Welcome to Journey Buddy' });
   await expect(welcome).toBeVisible();
@@ -23,7 +25,9 @@ test('first-visit welcome is optional, persistent, and never blocks navigation',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('welcome survives unavailable browser storage and remains once per visit', async ({ page }) => {
+test('welcome survives unavailable browser storage and remains once per visit', async ({ page }, info) => {
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
   });
