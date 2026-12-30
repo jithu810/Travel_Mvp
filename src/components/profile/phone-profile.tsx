@@ -1,28 +1,12 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { CreatorAvatar } from '@/components/journey/creator-avatar';
-import { TravelImage } from '@/components/ui/travel-image';
-import { journeyFacts } from '@/lib/discovery/phone-home';
 import type { Journey } from '@/lib/discovery/types';
 import { travellerLevel } from '@/lib/profile/badge';
 import type { PublicProfile } from '@/lib/profile/queries';
 import { PhoneProfileBar } from './phone-profile-bar';
+import { PhoneTile } from './phone-tile';
 import styles from './phone-profile.module.css';
-
-function Tile({ journey }: { journey: Journey }) {
-  const days = journey.durationDays, stops = journey.stops.length;
-  return <Link href={`/journey/${journey.id}`} prefetch={false} data-testid="phone-profile-tile" className={styles.tile}
-    aria-label={`Open journey: ${journey.title}, ${journey.destinationName || 'Journey'}, ${journeyFacts({ days, stops })}`}>
-    <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 34vw, 1px" />
-    <span className={styles.caption}>
-      <strong>{journey.title}</strong>
-      <span className={styles.facts}>
-        {days > 0 && <span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{days}</span>}
-        <span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="2.2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>{stops}</span>
-      </span>
-    </span>
-  </Link>;
-}
 
 function Draft({ journey }: { journey: Journey }) {
   return <li><Link href={`/create?draft=${journey.id}`} prefetch={false} aria-label={`Continue: ${journey.title}`} className={styles.draft}>
@@ -53,7 +37,7 @@ export function PhoneProfile({ profile, journeys, owner, drafts, notice, empty }
         </div>
         <p className={styles.count}>{profile.published_count} public {profile.published_count === 1 ? 'journey' : 'journeys'}</p>
         {bio && (bio.length > 90
-          ? <details className={styles.bio}><summary><span className={styles.short}>{bio}</span><span className={styles.toggle} /></summary><p>{bio}</p></details>
+          ? <details className={styles.bio}><summary><span className={styles.short}>{bio}</span><span className={styles.toggle} /></summary></details>
           : <p className={styles.bio}>{bio}</p>)}
       </section>
       {owner && <nav aria-label="Profile journeys" className={styles.tabs}>
@@ -63,6 +47,6 @@ export function PhoneProfile({ profile, journeys, owner, drafts, notice, empty }
     </div>
     {!journeys.length ? <div className={styles.message}>{empty}</div>
       : drafts ? <ul aria-label="Your drafts" className={styles.drafts}>{journeys.map(journey => <Draft key={journey.id} journey={journey} />)}</ul>
-        : <div className={owner ? styles.tiles : `${styles.tiles} ${styles.spaced}`}>{journeys.map(journey => <Tile key={journey.id} journey={journey} />)}</div>}
+        : <div className={owner ? styles.tiles : `${styles.tiles} ${styles.spaced}`}>{journeys.map(journey => <PhoneTile key={journey.id} journey={journey} />)}</div>}
   </div>;
 }
