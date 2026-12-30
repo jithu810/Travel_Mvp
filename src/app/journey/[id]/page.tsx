@@ -8,6 +8,7 @@ import { getDestination } from "@/lib/discovery/destinations";
 import { TravelImage } from "@/components/ui/travel-image";
 import { JourneyRoute } from "@/components/journey/journey-route";
 import { JourneyActions } from "@/components/journey/journey-actions";
+import { PhoneJourney } from "@/components/journey/phone-journey";
 import { CreatorAvatar } from "@/components/journey/creator-avatar";
 import { JourneySnapshot } from '@/components/journey/journey-snapshot';
 import { journeyIntelligence } from '@/lib/journey/journey-intelligence';
@@ -34,7 +35,24 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
   const destination = getDestination(journey.destinationSlug);
   const destinationName = journey.destinationName || destination?.name;
   const publicRow = journey.status === 'published' ? await publicJourneySeo(id).catch(() => null) : null;
-  return <article className="space-y-8">
+  const actions = { id, title: journey.title, isPublic: journey.status === "published", viewerId: journey.viewerId, initialLikes: journey.likes, initialLiked: journey.liked, initialSaved: journey.saved };
+  const snapshot = <JourneySnapshot intelligence={journeyIntelligence(journey)}/>;
+  const demoNote = journey.isDemo && <p className="rounded-2xl bg-inset p-4 text-sm leading-6">This is a sample journey created for the Journey demo, not a real user post. Stops and approximate map positions illustrate a route; they are not verified travel instructions.</p>;
+  const facts = [destinationName, journey.travelerType && journey.travelerType[0].toUpperCase() + journey.travelerType.slice(1)].filter(Boolean).join(' · ');
+  return <>
+  {/* Phones get the mobile app's journey screen; wider screens keep the website layout. */}
+  <PhoneJourney key={`${id}:${journey.viewerId || "anonymous"}`} action={actions} stops={journey.stops} creator={{ name: journey.creatorName, username: journey.creatorUsername, avatar: journey.creatorAvatar }} source={lineage.source && { id: lineage.source.id, title: lineage.source.title }} about={<>
+    <div className="space-y-2 break-words"><p className="text-2xl leading-tight font-semibold tracking-tight">{journey.title}</p>{facts && <p className="text-sm text-muted">{facts}</p>}</div>
+    {snapshot}
+    {journey.description && <p className="whitespace-pre-line break-words text-base leading-7 text-muted">{journey.description}</p>}
+    {owner && <OwnerActions id={id}/>}
+    {demoNote}
+    <p className="text-xs leading-5 text-muted">The dashed line joins the creator’s planned stops in order. It is not a road route or a recorded GPS track. Start Journey opens Travel Mode, where you can allow location.</p>
+    {lineage.source && <JourneyOriginSection source={lineage.source} root={lineage.root}/>}
+    <InspiredJourneys journeys={lineage.inspired}/>
+    <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-12 items-center self-start rounded-full bg-inset px-6 text-sm font-semibold text-accent">More journeys {destination ? `through ${destination.name}` : "to explore"} ↗</Link>
+  </>}/>
+  <article className="hidden space-y-8 md:block">
     {publicRow && !publicRow.is_demo && siteUrl('/') && <JsonLd data={{ '@context': 'https://schema.org', '@type': 'CreativeWork',
       name: publicRow.title, description: plainDescription(publicRow.description || '', 'A shared travel journey.'),
       url: siteUrl(`/journey/${encodeURIComponent(id)}`), image: seoImage(publicRow.cover_image_path),
@@ -54,10 +72,10 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
       </div>
     </header>
 
-    <JourneyRoute stops={journey.stops} controls={<JourneyActions key={`${id}:${journey.viewerId || "anonymous"}`} id={id} title={journey.title} isPublic={journey.status === "published"} viewerId={journey.viewerId} initialLikes={journey.likes} initialLiked={journey.liked} initialSaved={journey.saved}/>}>
+    <JourneyRoute stops={journey.stops} controls={<JourneyActions key={`${id}:${journey.viewerId || "anonymous"}`} {...actions}/>}>
     <section aria-label="Journey summary" className="mx-auto grid max-w-4xl items-start gap-5 sm:grid-cols-[1fr_240px]">
       <div className="min-w-0 space-y-4">
-        <JourneySnapshot intelligence={journeyIntelligence(journey)}/>
+        {snapshot}
         {journey.description && <p className="whitespace-pre-line break-words text-base leading-8 text-muted sm:text-lg">{journey.description}</p>}
       </div>
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-inset"><TravelImage src={journey.coverImage} alt={`${destinationName || "Travel"} journey cover`} sizes="(max-width: 640px) 100vw, 240px" priority/></div>
@@ -65,7 +83,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     {owner && <OwnerActions id={id}/>}
     {journey.status === "draft" && <p className="rounded-2xl bg-warning-surface p-4 text-sm leading-6 text-warning">This journey is private. It is not visible in public discovery. <Link href={`/create?draft=${id}`} className="font-semibold underline">Continue editing your draft →</Link></p>}
 
-    {journey.isDemo && <p className="rounded-2xl bg-inset p-4 text-sm leading-6">This is a sample journey created for the Journey demo, not a real user post. Stops and approximate map positions illustrate a route; they are not verified travel instructions.</p>}
+    {demoNote}
     </JourneyRoute>
     {lineage.source && <JourneyOriginSection source={lineage.source} root={lineage.root}/>}
     <section aria-label="About the creator" className="border-t border-line pt-8">
@@ -74,5 +92,6 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     </section>
     <InspiredJourneys journeys={lineage.inspired}/>
     <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-12 items-center rounded-full bg-brand px-6 text-sm font-semibold text-white">More journeys {destination ? `through ${destination.name}` : "to explore"} ↗</Link>
-  </article>;
+  </article>
+  </>;
 }

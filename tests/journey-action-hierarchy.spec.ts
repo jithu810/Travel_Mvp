@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { mockGeolocation, gpsCounts } from './fixtures/geolocation';
 
+// Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); });
+
 const viewports = [
-  { width: 360, height: 800 }, { width: 390, height: 844 },
-  { width: 412, height: 915 }, { width: 844, height: 390 },
+  { width: 768, height: 1024 }, { width: 820, height: 1180 },
+  { width: 1024, height: 768 }, { width: 844, height: 390 },
   { width: 1280, height: 900 }, { width: 1440, height: 1000 },
 ];
 

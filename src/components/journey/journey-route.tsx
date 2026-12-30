@@ -4,9 +4,12 @@ import { useMemo, useState, type ReactNode } from "react";
 import { JourneyMap } from "@/components/map/journey-map";
 import { StopPhoto } from './stop-photo';
 import { orderedStops } from "@/lib/journey/map-data";
+import { useIsPhone } from "@/lib/use-phone";
 import type { JourneyStop } from "@/lib/journey/types";
 
 export function JourneyRoute({ stops, children, controls }: { stops: JourneyStop[]; children?: ReactNode; controls?: ReactNode }) {
+  // Phones show PhoneJourney instead: never load a second, hidden map there.
+  const isPhone = useIsPhone();
   const [selected, setSelected] = useState<string | null>(null);
   const sorted = useMemo(() => orderedStops(stops), [stops]);
   function selectFromMap(id: string) {
@@ -16,7 +19,7 @@ export function JourneyRoute({ stops, children, controls }: { stops: JourneyStop
     element?.focus({ preventScroll: true });
   }
   return <div className="space-y-10 sm:space-y-14">
-    <section id="journey-route" aria-label="Journey map overview" className="scroll-mt-6"><JourneyMap stops={stops} selectedId={selected} onSelect={selectFromMap} story />
+    <section id="journey-route" aria-label="Journey map overview" className="scroll-mt-6">{!isPhone && <JourneyMap stops={stops} selectedId={selected} onSelect={selectFromMap} story />}
 
     </section>
     {children}
@@ -35,6 +38,6 @@ export function JourneyRoute({ stops, children, controls }: { stops: JourneyStop
         </div>
       </li>)}</ol>
     </section>
-    <section aria-label="Journey actions" className="border-t border-line pt-6">{controls}</section>
+    <section aria-label="Journey actions" className="border-t border-line pt-6">{!isPhone && controls}</section>
   </div>;
 }

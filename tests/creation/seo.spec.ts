@@ -65,7 +65,7 @@ test('published journeys have distinct metadata, safe OG images, JSON-LD and can
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (url: string) => { (window as Window & { sharedUrl?: string }).sharedUrl = url; } }, configurable: true });
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Share ↗', exact: true }).click();
+  await page.getByRole('button', { name: /^Share (↗|public journey)$/ }).click();
   expect(await page.evaluate(() => (window as Window & { sharedUrl?: string }).sharedUrl)).toBe(`${site}/journey/${second}`);
 });
 

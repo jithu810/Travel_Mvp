@@ -35,7 +35,8 @@ test('story and traveler collection remain readable across all requested viewpor
     const html = await (await request.get('/journey/' + ids[0])).text();
     for (const content of [title, 'Kyoto, Japan', 'Morning by the river.', 'Place 1']) expect(html).toContain(content);
     for (const viewport of viewports) {
-      await page.setViewportSize(viewport);
+      // Phones show the app-like journey page (phone-journey.spec.ts); the profile below is still checked at phone size.
+      await page.setViewportSize({ ...viewport, width: Math.max(768, viewport.width) });
       await page.goto(`/journey/${ids[0]}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
       await expect(page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) }).getByRole('link').first()).toHaveAttribute('href', '/profile/creator_a');
@@ -67,6 +68,7 @@ test('story and traveler collection remain readable across all requested viewpor
       await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
       await expect(page).toHaveURL(/#journey-route$/);
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.setViewportSize(viewport);
       await page.goto('/profile/creator_a?tab=drafts');
       await expect(page.getByRole('region', { name: 'Traveler profile' })).toContainText('@creator_a');
       await expect(page.getByRole('link', { name: `Open journey: ${title}` })).toBeVisible();
