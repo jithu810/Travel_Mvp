@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("anonymous home shortcut → Goa → Couple → journey", async ({ page }) => {
+test("anonymous home shortcut → Goa → Couple → journey", async ({ page }, info) => {
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === "mobile") await page.setViewportSize({ width: 820, height: 1180 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/discover");
@@ -22,7 +24,9 @@ test("anonymous home shortcut → Goa → Couple → journey", async ({ page }) 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("browse all destinations, empty filter, invalid URLs and search", async ({ page }) => {
+test("browse all destinations, empty filter, invalid URLs and search", async ({ page }, info) => {
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === "mobile") await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto("/explore");
   await expect(page.getByTestId("journey-card")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "No journeys here yet." })).toBeVisible();
@@ -49,6 +53,8 @@ test("browse all destinations, empty filter, invalid URLs and search", async ({ 
 });
 
 test("responsive imagery, navigation and homepage empty state", async ({ page }, testInfo) => {
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto("/discover");
   await expect(page.getByRole("link", { name: "Explore", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Login / Profile", exact: true })).toBeVisible();

@@ -15,6 +15,8 @@ import { JourneySearch } from '@/components/journey/discovery-controls';
 import { homeRecommendations } from '@/lib/discovery/recommendation-queries';
 import { discoveryViewerId } from '@/lib/discovery/viewer';
 import { RecommendedJourneys } from '@/components/journey/recommended-journeys';
+import { PhoneHome } from '@/components/home/phone-home';
+import { phoneJourney } from '@/lib/discovery/phone-home';
 
 export const metadata = {
   ...publicMetadata('Discover & Share Travel Journeys', siteDescription, '/discover'),
@@ -40,7 +42,11 @@ export default async function HomePage() {
   // Temporary editorial shortcuts when there is no live destination data.
   // These links are not the search source; search is worldwide Mapbox geocoding.
   const quickDestinations = (publishedDestinations.length ? publishedDestinations : destinations).slice(0, 3);
-  return <div className="space-y-10 sm:space-y-14">
+  const shared = result.source === 'supabase' ? result.journeys.filter(journey => !journey.isDemo).map(phoneJourney) : [];
+  return <>
+    {/* Phones get the mobile app's Home; wider screens keep the website layout. */}
+    <PhoneHome journeys={shared} signedIn={!!viewerId} error={!!result.error} />
+    <div className="hidden space-y-14 md:block">
     <section aria-labelledby="home-heading" className="relative">
       <div className="relative h-[320px] overflow-hidden rounded-[1.75rem] bg-inset sm:h-[400px] lg:h-[420px]">
         <TravelImage src="/images/varkala.jpg" alt="Coastal travel inspiration for Varkala" sizes="(max-width: 1200px) 100vw, 1100px" priority />
@@ -84,5 +90,6 @@ export default async function HomePage() {
       <div><p className="mb-3 text-xs font-semibold tracking-[0.15em] uppercase text-accent">A place to begin</p><h2 id="map-heading" className="text-3xl font-semibold tracking-tight">See the bigger picture.</h2><p className="mt-4 max-w-md text-sm leading-7 text-muted">See where travelers have shared their stories. Open a journey marker, or choose a destination to explore its stops.</p><div className="mt-5 flex flex-wrap gap-2">{destinations.map(destination => <Link key={destination.slug} href={`/destination/${destination.slug}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-accent">{destination.name} ↗</Link>)}</div><p className="mt-5 text-xs text-muted">{result.journeys.length ? "Public journey locations · Explore more places on the Explore page." : "Destination inspiration · Browse journeys using the links above."}</p></div>
       {result.journeys.length ? <ExploreMap journeys={result.journeys.slice(0, 24)} selected={null} collectionHref="/explore" /> : <HomeMapPreview />}
     </section>
-  </div>;
+    </div>
+  </>;
 }
