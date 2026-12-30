@@ -42,6 +42,7 @@ test('phone Home works like the app: globe, search, card wheel and pull-up sheet
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore journeys');
     await expect(page.getByText('Where will your')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Login / Profile' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', '/');
     // The page itself never scrolls and the sheet's cards stay above the menu.
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const wheel = page.getByRole('list', { name: 'Recently shared journeys' });
@@ -99,6 +100,7 @@ test('phone Home works like the app: globe, search, card wheel and pull-up sheet
       await expect(newest).toBeInViewport({ ratio: 0.9 });
       const box = (await newest.boundingBox())!, bar = (await page.getByRole('navigation', { name: 'Mobile navigation' }).boundingBox())!;
       expect(box.y + box.height).toBeLessThan(bar.y);
+      await expect(page.getByRole('link', { name: 'Get the app' })).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('link', { name: 'Start your own journey' })).toHaveCount(height >= 740 ? 1 : 0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.waitForTimeout(1500);

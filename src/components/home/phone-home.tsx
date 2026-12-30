@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition, type MouseEvent, type PointerEvent } from 'react';
 import { DestinationSearch } from '@/components/destination/destination-search';
 import { TravelImage } from '@/components/ui/travel-image';
+import { playStoreUrl } from '@/lib/app-store';
 import { arcCopies, arcMiddle, journeyFacts, nearestSheet, sheetHeights, type PhoneJourney, type SheetSize } from '@/lib/discovery/phone-home';
 import styles from './phone-home.module.css';
 
@@ -148,6 +149,8 @@ export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourne
       <DestinationSearch compact />
       <Link href={signedIn ? '/profile' : '/login'} aria-label={signedIn ? 'Your profile' : 'Login / Profile'} className={styles.account}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 21v-2a7 7 0 0 1 14 0v2" /><circle cx="12" cy="7" r="4" /></svg></Link>
     </div>
+    {/* Opens the landing page until NEXT_PUBLIC_PLAY_STORE_URL is set, then the Play Store. */}
+    {!expanded && <Link href={playStoreUrl() || '/'} className={styles.app}><span>Get the app</span></Link>}
     {!expanded && <button type="button" aria-label="Reset globe to world view" onClick={() => { setSelectedId(null); setWorldVersion(version => version + 1); }} style={{ bottom: (drag ?? settled) + 10 }} className={styles.world}><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></svg></span></button>}
 
     <div ref={sheet} style={{ height: drag ?? settled }} className={`${styles.sheet} ${drag !== null ? styles.dragging : ''}`}>

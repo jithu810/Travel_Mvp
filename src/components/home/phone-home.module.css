@@ -3,6 +3,8 @@
 .shade { position: absolute; inset: 0 0 auto; height: 72px; pointer-events: none; background: linear-gradient(180deg, rgba(5,15,30,.78) 0%, rgba(5,15,30,.55) 65%, rgba(5,15,30,0) 100%); }
 .top { position: absolute; inset: calc(env(safe-area-inset-top) + 8px) 18px auto; z-index: 4; display: flex; align-items: center; gap: 8px; }
 .account { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 22px; background: #152238; color: #f1f5fc; }
+.app { position: absolute; top: calc(env(safe-area-inset-top) + 60px); right: 18px; z-index: 1; display: flex; align-items: center; min-height: 44px; }
+.app span { padding: 6px 12px; border: 1px solid #3e526f; border-radius: 16px; background: #152238; font-size: 12px; line-height: 16px; font-weight: 600; color: #f1f5fc; }
 .globe { position: absolute; inset: 0; }
 .globe :global(.mapboxgl-ctrl-top-left) { top: calc(env(safe-area-inset-top) + 62px); left: 6px; display: flex; align-items: center; }
 .world { position: absolute; left: 21px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
