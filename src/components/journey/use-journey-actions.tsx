@@ -34,6 +34,7 @@ export function useJourneyActions({ id, title, isPublic, initialLikes }: Journey
       if (action === "copy") { router.push(`/create?draft=${data.copiedId}&copied=1`); return; }
       setState(previous => previous?.user?.id === user ? { ...data, user: previous.user } : previous);
       setMessage(action === "like" ? (data.liked ? "Journey liked" : "Like removed") : (data.saved ? "Journey saved" : "Removed from saved journeys"));
+      if (action === "save") router.refresh(); // Going back to Saved then shows the current list.
     } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : "Please try again."); }
     finally { setBusy(false); }
   }

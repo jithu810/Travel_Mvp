@@ -31,8 +31,7 @@
 .short { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .toggle { flex: none; display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; margin-top: -4px; font-weight: 600; color: #91beff; }
 .toggle::after { content: 'More'; }
-.bio[open] summary { justify-content: flex-end; }
-.bio[open] .short { display: none; }
+.bio[open] .short { display: block; }
 .bio[open] .toggle::after { content: 'Less'; }
 .tabs { display: flex; margin: 14px -16px 0; border-bottom: 1px solid #3e526f; }
 .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: #b5c3d8; }
@@ -55,3 +54,13 @@
 .draftCopy { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: #91beff; }
 .draftCopy strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: 16px; line-height: 22px; color: #f1f5fc; }
 .private { flex: none; align-self: flex-start; font-size: 11px; line-height: 17px; color: #b5c3d8; }
+
+.savedHeading { padding: 6px 16px 14px; }
+.savedTitle { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.4px; color: #f1f5fc; }
+.savedTile { position: relative; }
+.gone > a { opacity: .35; }
+.bookmark { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; color: #f1f5fc; }
+.bookmark span { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px; background: rgba(5,12,24,.78); }
+.bookmark:disabled { opacity: .5; }
+.toast { position: fixed; inset: auto 16px calc(env(safe-area-inset-bottom) + 90px); z-index: 30; padding: 12px 16px; border: 1px solid #3e526f; border-radius: 18px; background: #152238; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; color: #f1f5fc; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.toast[role='alert'] { color: #ffb7b0; }
