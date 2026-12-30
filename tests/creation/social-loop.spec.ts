@@ -274,7 +274,7 @@ test('two-user social loop, published owner edits, profiles, private saved state
 
   await expect(visitor.getByRole('heading',{ level:1 })).toHaveText('Traveler B');
 
-  await expect(visitor.getByText('Exploring the coast.')).toBeVisible();
+  await expect(visitor.getByRole('region',{ name:'Traveler profile' }).getByText('Exploring the coast.')).toBeVisible();
 
   await expect(visitor.getByRole('link',{ name:`Open journey: ${remix}` })).toBeVisible();
 
