@@ -6,6 +6,9 @@ const user = { id: owner, aud: 'authenticated', role: 'authenticated', email: 'c
 const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: owner, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
 
 test('homepage shows published data and shell preserves anonymous and authenticated navigation', async ({ page, request, context }, testInfo) => {
+  const phone = testInfo.project.name === 'mobile', original = page.viewportSize()!;
+  // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
+  if (phone) await page.setViewportSize({ width: 820, height: 1180 });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -40,6 +43,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
   await page.getByRole('link', { name: 'Journey home' }).click();
   await page.locator('main').getByRole('link', { name: /^Solo/ }).click();
   await expect(page).toHaveURL('/explore?traveler=solo');
+  await page.setViewportSize(original);
   await page.goto('/discover');
   const nav = page.getByRole('navigation', { name: testInfo.project.name === 'mobile' ? 'Mobile navigation' : 'Main navigation' });
   await nav.getByRole('link', { name: 'Explore', exact: true }).click();
@@ -50,8 +54,10 @@ test('homepage shows published data and shell preserves anonymous and authentica
   }
   await context.addCookies([{ name: 'sb-127-auth-token', value: `base64-${encode({ access_token: token, refresh_token: 'test-refresh', expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: 'bearer', user })}`, domain: 'localhost', path: '/' }]);
   await page.goto('/discover');
-  await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
+  await expect(page.getByRole('link', { name: 'Your profile' })).toBeVisible();
   await page.reload();
+  // The phone Home shows an account icon; the name and Logout are one tap away on the profile page.
+  if (phone) await page.getByRole('link', { name: 'Your profile' }).click();
   await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
   if (testInfo.project.name === 'mobile') await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Profile', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Logout', exact: true }).click();

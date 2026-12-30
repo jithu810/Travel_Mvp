@@ -43,6 +43,13 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
     ids.push([await seed(request, theirs, other), other]);
     for (const user of [viewer, fresh]) await like(request, user, ids[2][0]);
 
+    if (info.project.name === 'mobile') {
+      await page.goto('/discover');
+      const wheel = page.getByRole('list', { name: 'Recently shared journeys' });
+      await expect(card(wheel, theirs)).toBeVisible();
+      for (const title of mine) await expect(page.getByRole('list', { name: 'Recently shared journeys' }).getByText(title)).toHaveCount(0);
+      await page.setViewportSize({ width: 820, height: 1180 });
+    }
     await page.goto('/discover');
     await expect(page.getByText('Most liked among other travelers’ latest 100 journeys.')).toBeVisible();
     await expect(card(page.getByRole('region', { name: 'Recently published.' }), theirs)).toBeVisible();
@@ -71,7 +78,7 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
     for (const title of [...mine, theirs]) await expect(card(page, title)).toBeVisible();
 
     // An invalid session falls back to anonymous discovery without crashing.
-    const invalid = await browser.newContext({ baseURL: 'http://localhost:3200' });
+    const invalid = await browser.newContext({ baseURL: 'http://localhost:3200', viewport: { width: 1280, height: 900 } });
     try {
       await login(invalid, viewer, 'not-a-valid-token');
       const invalidPage = await invalid.newPage();
@@ -79,7 +86,7 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
       for (const title of [...mine, theirs]) await expect(card(invalidPage.getByRole('region', { name: 'Recently published.' }), title)).toBeVisible();
     } finally { await invalid.close(); }
 
-    const anonymous = await browser.newContext({ baseURL: 'http://localhost:3200' });
+    const anonymous = await browser.newContext({ baseURL: 'http://localhost:3200', viewport: { width: 1280, height: 900 } });
     try {
       const anonymousPage = await anonymous.newPage();
       await anonymousPage.goto('/discover');
