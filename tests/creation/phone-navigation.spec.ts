@@ -32,7 +32,8 @@ test('phone bottom bar has the app\'s tabs and shrinks while scrolling', async (
     }
     for (const [width, height] of [[320, 568], [390, 664], [430, 932]]) {
       await page.setViewportSize({ width, height }); await page.goto('/explore');
-      await expect(nav.getByRole('link')).toHaveText(['Home', 'Explore', 'Create', 'Login']);
+      await expect(nav.getByRole('link')).toHaveText(['Explore', 'Search', 'Create', 'Login']);
+      await expect(nav.locator('[aria-current]')).toHaveText(['Search']);
       await page.waitForLoadState('networkidle'); await settle(false);
       const full = (await bar.boundingBox())!, slot = (await nav.boundingBox())!;
       await page.screenshot({ path: info.outputPath(`explore-full-${width}.png`) });
@@ -42,7 +43,7 @@ test('phone bottom bar has the app\'s tabs and shrinks while scrolling', async (
       expect(Math.abs(small.y + small.height - full.y - full.height)).toBeLessThan(1);
       expect(await nav.boundingBox()).toEqual(slot);
       for (const link of await nav.getByRole('link').all()) { const box = (await link.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); }
-      await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', '/discover');
+      await expect(nav.getByRole('link', { name: 'Explore', exact: true })).toHaveAttribute('href', '/discover');
       await page.screenshot({ path: info.outputPath(`explore-small-${width}.png`) });
       await scrollTo(page, 40); await settle(false);
       await scrollTo(page, 90); await settle(true);
