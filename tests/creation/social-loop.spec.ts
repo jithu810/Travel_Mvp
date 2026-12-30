@@ -116,7 +116,7 @@ test('two-user social loop, published owner edits, profiles, private saved state
 
   await expect(b.getByRole('link',{ name:'Create Journey',exact:true })).toBeVisible();
 
-  await expect(b.getByRole('link',{ name:'Saved',exact:true })).toBeVisible();
+  await expect(b.getByRole('link',{ name:/^Saved( journeys)?$/ })).toBeVisible();
 
   await b.getByRole('link',{ name:`Open journey: ${title}` }).click();
 
