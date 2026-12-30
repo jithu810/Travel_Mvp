@@ -13,6 +13,8 @@ const stops = [
 
 test('destination OR stop discovery, distinct journey groups, bounded previews and draft privacy', async ({ page, request }, info) => {
   test.setTimeout(90000);
+  // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   const titles = Array.from({ length: 5 }, (_, i) => `Stop-aware ${info.project.name} ${i}`);
   const created: string[] = [];
   const errors: string[] = [];
@@ -53,10 +55,6 @@ test('destination OR stop discovery, distinct journey groups, bounded previews a
       await page.screenshot({ path: info.outputPath('thenmala-group.png') });
       const detail = preview.getByRole('link', { name: /^View Journey/ }).first();
       await detail.scrollIntoViewIfNeeded();
-      if (info.project.name === 'mobile') {
-        const rect = await detail.boundingBox(); const nav = await page.getByRole('navigation', { name: 'Mobile navigation' }).boundingBox();
-        expect(rect!.y + rect!.height).toBeLessThan(nav!.y);
-      }
       const href = await detail.getAttribute('href');
       await detail.click(); await expect(page).toHaveURL(new RegExp(href!));
       await page.goBack();
@@ -89,6 +87,7 @@ test('stop searches can find a published journey older than the destination RPC 
     await page.goto('/explore?destination=Thenmala&label=Thenmala%2CKerala&mapbox=older-thenmala&lat=8.967814&lng=77.07016&type=place&bbox=77.06,8.96,77.08,8.98&traveler=family');
     await expect(page.getByRole('link', { name: `Open journey: ${title}` })).toBeVisible();
     await expect(page.getByTestId('journey-card').filter({ hasText: title })).toContainText('Includes Thenmala');
+    if (info.project.name === 'mobile') await expect(page.getByTestId('phone-journey-tile').filter({ hasText: title })).toContainText('Includes Thenmala');
   } finally {
     for (const id of created) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers: { Authorization: `Bearer ${token}` } });
   }

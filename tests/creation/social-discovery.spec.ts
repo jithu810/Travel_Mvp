@@ -13,6 +13,9 @@ async function seed(request: APIRequestContext, title: string, traveler = 'coupl
 async function remove(request: APIRequestContext, ids: string[]) { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 
 test('public discovery ranks likes, sorts publication, searches stories and keeps filter context', async ({ page, request }, info) => {
+  // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
+  const phone = page.viewportSize()!;
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   const prefix = `Discovery ${info.project.name} ${Date.now()}`;
   const titles = [prefix + ' older', prefix + ' newest'];
   const ids: string[] = [];
@@ -32,15 +35,15 @@ test('public discovery ranks likes, sorts publication, searches stories and keep
     await expect(page).toHaveURL(/sort=popular.*traveler=friends/);
     await expect(page.getByTestId('journey-card')).toHaveCount(1);
     await expect(page.getByTestId('journey-card')).toContainText(titles[1]);
-    await page.reload(); await expect(page.getByLabel('Search journeys, places or travelers')).toHaveValue(prefix);
+    await page.reload(); await expect(page.getByRole('combobox', { name: 'Search journeys, places or travelers' })).toHaveValue(prefix);
     await page.getByRole('navigation', { name: 'Traveler type filters' }).getByRole('link', { name: 'All', exact: true }).click();
     await expect(page.getByRole('navigation', { name: 'Traveler type filters' }).getByRole('link', { name: 'All', exact: true })).toHaveAttribute('aria-current', 'page');
-    await page.getByLabel('Search journeys, places or travelers').fill('Beach ' + titles[0]);
+    await page.getByRole('combobox', { name: 'Search journeys, places or travelers' }).fill('Beach ' + titles[0]);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByTestId('journey-card')).toHaveCount(1);
-    await page.getByLabel('Search journeys, places or travelers').fill('creator_a'); await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Search journeys, places or travelers' }).fill('creator_a'); await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('link', { name: `Open journey: ${titles[0]}` })).toBeVisible();
-    await page.getByLabel('Search journeys, places or travelers').fill('Unfindable ' + prefix); await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Search journeys, places or travelers' }).fill('Unfindable ' + prefix); await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'No journeys found.' })).toBeVisible();
     await expect(page.getByTestId('journey-card')).toHaveCount(0);
     await page.goto(`/explore?q=${encodeURIComponent(titles[0])}&traveler=couple&sort=popular`);
@@ -53,6 +56,7 @@ test('public discovery ranks likes, sorts publication, searches stories and keep
     await expect(page.getByTestId('journey-card')).toHaveCount(1);
     await page.getByTestId('journey-card').getByRole('link', { name: 'Test Creator', exact: true }).click();
     await expect(page).toHaveURL('/profile/creator_a');
+    await page.setViewportSize(phone);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Creator');
     await expect(page.getByRole('link', { name: `Open journey: ${prefix} private` })).toHaveCount(0);
     await page.getByRole('link', { name: `Open journey: ${titles[0]}` }).click();
@@ -93,16 +97,18 @@ test('Home and Explore are usable at all six discovery viewports', async ({ page
       await page.screenshot({ path: info.outputPath(`home-${width}.png`), fullPage: true });
       await page.goto(`/explore?q=${encodeURIComponent(title)}`);
       await expect(page.getByTestId('journey-card')).toHaveCount(1);
-      await expect(page.locator('main input[type=search]')).toHaveCount(1);
+      await expect(page.locator('main input[type=search]:visible')).toHaveCount(1);
       await expect(page.getByRole('search')).toHaveCount(1);
-      for (const name of ['Search']) { const box = await page.getByRole('button', { name, exact: true }).boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44); }
-      await page.getByLabel('Search journeys, places or travelers').focus(); await expect(page.getByLabel('Search journeys, places or travelers')).toBeFocused();
+      if (width >= 768) for (const name of ['Search']) { const box = await page.getByRole('button', { name, exact: true }).boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44); }
+      await page.getByRole('combobox', { name: 'Search journeys, places or travelers' }).focus(); await expect(page.getByRole('combobox', { name: 'Search journeys, places or travelers' })).toBeFocused();
+      if (width >= 768) { // The phone Explore has no map.
       await page.getByRole('region', { name: 'Destination context', exact: true }).scrollIntoViewIfNeeded();
       await page.getByTestId('explore-map').scrollIntoViewIfNeeded();
       await expect(page.getByTestId('explore-map')).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
       const marker = page.getByRole('button', { name: /Preview \d+ journeys? in/ }).first();
       await marker.click(); await expect(page.locator('#explore-marker-preview')).toBeFocused();
       await page.getByRole('button', { name: 'Close preview' }).click();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`explore-${width}.png`), fullPage: true });
       await page.getByRole('link', { name: `Open journey: ${title}` }).click(); await expect(page).toHaveURL(`/journey/${id}`);

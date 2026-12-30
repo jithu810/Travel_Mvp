@@ -13,15 +13,15 @@ test('one Explore search supports literal Enter, story suggestions, destination 
     await page.route('**/search/geocode/v6/forward?**', route => route.fulfill({ json: { features: [goa] } }));
     await page.goto('/explore?sort=popular&traveler=couple&page=2');
     const input = page.getByRole('combobox', { name: 'Search journeys, places or travelers', exact: true });
-    await expect(page.locator('main input[type=search]')).toHaveCount(1);
+    await expect(page.locator('main input[type=search]:visible')).toHaveCount(1);
     await expect(page.getByRole('search')).toHaveCount(1);
-    await expect(input).toHaveAttribute('placeholder', 'Search journeys, places or travelers...');
+    await expect(input).toHaveAttribute('placeholder', info.project.name === 'mobile' ? 'Search journeys & places...' : 'Search journeys, places or travelers...');
     await input.fill(title);
     await expect(page.getByRole('option', { name: 'Goa, India', exact: true })).toBeVisible();
     // Enter searches the typed story even when a destination suggestion is available.
     await input.press('Enter');
     await expect(page).toHaveURL(url => url.searchParams.get('q') === title && !url.searchParams.has('destination') && !url.searchParams.has('page'));
-    await expect(page.getByTestId('journey-card')).toContainText(title);
+    await expect(page.getByTestId(info.project.name === 'mobile' ? 'phone-journey-tile' : 'journey-card')).toContainText(title);
     expect(new URL(page.url()).searchParams.get('sort')).toBe('popular');
     expect(new URL(page.url()).searchParams.get('traveler')).toBe('couple');
     await input.fill('Varkala memory');
@@ -39,9 +39,9 @@ test('one Explore search supports literal Enter, story suggestions, destination 
     await expect(page).toHaveURL(/destination=Goa/);
     // Existing destination selection keeps the current story and filter context.
     expect(new URL(page.url()).searchParams.get('q')).toBe(title);
-    await expect(page.getByTestId('journey-card')).toContainText(title);
+    await expect(page.getByTestId(info.project.name === 'mobile' ? 'phone-journey-tile' : 'journey-card')).toContainText(title);
     await input.fill('creator_a');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    if (info.project.name === 'mobile') await input.press('Enter'); else await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(url => url.searchParams.get('q') === 'creator_a' && url.searchParams.get('destination') === 'Goa');
     await expect(page.getByRole('link', { name: `Open journey: ${title}` })).toBeVisible();
     await page.reload(); await expect(input).toHaveValue('creator_a');
