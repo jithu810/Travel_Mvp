@@ -33,6 +33,7 @@ test('phone profile works like the app: header card, three-column tiles, drafts 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Creator');
     await expect(page.locator('header[data-site-chrome]')).toBeHidden();
     await expect(card).toContainText('@creator_a'); await expect(card).toContainText('Globetrotter');
+    await expect(card.locator('dl > div')).toHaveText([/^Journeys\d+$/, 'Buddies3', 'Followers1284']);
     await expect(page.getByRole('link', { name: `Open journey: ${prefix} trip 13` })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Profile journeys' })).toHaveCount(0);
     await expect(page.getByText(`${prefix} secret draft`)).toHaveCount(0);
@@ -70,6 +71,7 @@ test('phone profile works like the app: header card, three-column tiles, drafts 
     expect(box.y + box.height).toBeLessThan(nav.y);
     await page.screenshot({ path: info.outputPath('settings.png') });
     await card.click({ position: { x: 20, y: 90 } }); await expect(logout).toHaveCount(0); // A tap outside closes it.
+    await expect(page.getByRole('navigation', { name: 'Profile journeys' }).getByRole('link', { name: 'Saved journeys' })).toHaveAttribute('href', '/saved');
     await page.getByRole('link', { name: 'Drafts', exact: true }).click();
     await expect(page.getByRole('link', { name: `Continue: ${prefix} secret draft` })).toHaveAttribute('href', `/create?draft=${ids.at(-1)}`);
     await expect(tiles).toHaveCount(0);

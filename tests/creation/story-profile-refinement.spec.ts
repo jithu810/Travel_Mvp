@@ -87,10 +87,14 @@ test('story and traveler collection remain readable across all requested viewpor
   }
 });
 
-test('empty public collection has no bio placeholder or private controls', async ({ page }) => {
+test('empty public collection has no bio placeholder or private controls', async ({ page }, info) => {
+  const phone = info.project.name === 'mobile';
   await page.goto('/profile/new_creator');
   await expect(page.getByRole('heading', { name: 'No public journeys yet.', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Traveler profile' })).toContainText('0 public journeys');
+  const card = page.getByRole('region', { name: 'Traveler profile' });
+  // Phones show the app's counts row; this account's follower count is broken on purpose and must not break the page.
+  if (phone) await expect(card.locator('dl > div')).toHaveText(['Journeys0', 'Buddies0', 'Followers—not available']);
+  else await expect(card).toContainText('0 public journeys');
   await expect(page.getByRole('navigation', { name: 'Profile journeys' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Traveler profile' }).locator('p')).toHaveCount(2);
+  await expect(card.locator('p')).toHaveCount(phone ? 1 : 2);
 });
