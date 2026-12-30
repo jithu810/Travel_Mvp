@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AccountMenu } from '@/components/auth/account-menu';
+import { useCompactNavigation } from '@/components/ui/use-compact-navigation';
 
 type NavIconName = 'home' | 'explore' | 'create' | 'saved' | 'profile';
 function NavIcon({ name }: { name: NavIconName }) {
@@ -20,12 +21,12 @@ function NavIcon({ name }: { name: NavIconName }) {
 
 export function Header() {
   const pathname = usePathname();
+  const compact = useCompactNavigation(pathname);
   const [authenticated, setAuthenticated] = useState(false);
   const mobileLinks: { href: string; label: string; icon: NavIconName }[] = [
     { href: '/discover', label: 'Home', icon: 'home' },
     { href: '/explore', label: 'Explore', icon: 'explore' },
     { href: '/create', label: 'Create', icon: 'create' },
-    { href: '/saved', label: 'Saved', icon: 'saved' },
     { href: authenticated ? '/profile' : '/login', label: authenticated ? 'Profile' : 'Login', icon: 'profile' },
   ];
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`) || (href === '/explore' && (pathname.startsWith('/destination/') || pathname.startsWith('/journey/') || pathname.startsWith('/travel/')));
@@ -46,8 +47,17 @@ export function Header() {
         </div>
       </div>
     </header>
-    <nav aria-label="Mobile navigation" className="fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-[2rem] border border-line bg-surface p-1 shadow-lg shadow-black/40 md:hidden">
-      {mobileLinks.map(({ href, label, icon }) => <Link key={icon} href={href} aria-label={icon === "create" ? "Create Journey" : undefined} aria-current={current(href) ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.75rem] text-[11px] font-medium ${current(href) ? 'text-accent' : 'text-muted hover:text-accent'}`}><span className={`flex h-7 w-10 items-center justify-center rounded-xl ${current(href) ? 'bg-inset' : ''}`}><NavIcon name={icon} /></span>{label}</Link>)}
+    {/* The nav keeps its full height while the bar inside it shrinks, so pages that measure it do not jump. */}
+    <nav aria-label="Mobile navigation" data-compact={compact} className="group pointer-events-none fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex h-[66px] items-end justify-center md:hidden">
+      <div className="pointer-events-auto grid w-full grid-cols-4 rounded-[2rem] border border-line bg-surface p-1 shadow-lg shadow-black/40 transition-[width] duration-[180ms] group-data-[compact=true]:w-[262px] motion-reduce:transition-none">
+        {mobileLinks.map(({ href, label, icon }) => {
+          const active = current(href) || (icon === 'profile' && current('/saved'));
+          return <Link key={icon} href={href} aria-label={icon === 'create' ? 'Create Journey' : undefined} aria-current={active ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center rounded-[1.75rem] text-[11px] font-medium transition-[min-height] duration-[180ms] group-data-[compact=true]:min-h-11 motion-reduce:transition-none ${active ? 'text-accent' : 'text-muted hover:text-accent'}`}>
+            <span className={`flex h-7 w-10 items-center justify-center rounded-xl ${active ? 'bg-inset' : ''}`}><NavIcon name={icon} /></span>
+            <span className="h-[18px] overflow-hidden leading-[18px] transition-[height,opacity] duration-[180ms] group-data-[compact=true]:h-0 group-data-[compact=true]:opacity-0 motion-reduce:transition-none">{label}</span>
+          </Link>;
+        })}
+      </div>
     </nav>
   </>;
 }

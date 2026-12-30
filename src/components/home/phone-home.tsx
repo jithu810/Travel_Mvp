@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { setNavigationCompact } from '@/components/ui/use-compact-navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type MouseEvent, type PointerEvent } from 'react';
 import { DestinationSearch } from '@/components/destination/destination-search';
 import { TravelImage } from '@/components/ui/travel-image';
@@ -122,6 +123,7 @@ export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourne
   const settled = layout.height ? heights[size] : 352;
   const selected = journeys.find(journey => journey.id === selectedId) || null;
   const expanded = size === 'expanded';
+  useEffect(() => setNavigationCompact(expanded), [expanded]);
   const open = useCallback((id: string) => router.push(`/journey/${id}`), [router]);
   const notice = !selected ? 'Journeys from our global community' : selected.places.length ? `Tap a stop to open ${selected.title}` : 'No mapped stops for this journey. Open its story to explore.';
 
@@ -163,7 +165,7 @@ export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourne
         </div></div>
         <p aria-live="polite" className={styles.notice}>{expanded ? 'Tap a journey to open its story.' : notice}</p>
         {!journeys.length ? <p className={styles.empty}>{error ? 'A small detour. Tap Refresh to try again.' : 'The next story is still to come. No public journeys yet.'}</p>
-          : expanded ? <div className={styles.grid} style={{ paddingBottom: clearance }}>
+          : expanded ? <div data-navigation-scroll className={styles.grid} style={{ paddingBottom: clearance }}>
             <div className={styles.tiles}>{journeys.slice(0, visible).map(journey => <Link key={journey.id} href={`/journey/${journey.id}`} prefetch={false} aria-label={label(journey)} className={styles.tile}>
               <TravelImage src={journey.cover} alt="" sizes="34vw" />
               <span className={styles.caption}><strong>{journey.title}</strong><span>{journey.destination}</span><Facts journey={journey} /></span>
