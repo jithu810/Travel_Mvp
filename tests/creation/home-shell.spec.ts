@@ -56,9 +56,12 @@ test('homepage shows published data and shell preserves anonymous and authentica
   await page.goto('/discover');
   await expect(page.getByRole('link', { name: 'Your profile' })).toBeVisible();
   await page.reload();
-  // The phone Home shows an account icon; the name and Logout are one tap away on the profile page.
-  if (phone) await page.getByRole('link', { name: 'Your profile' }).click();
-  await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
+  // The phone Home shows an account icon; the name and Logout (behind settings) are on the profile page.
+  if (phone) {
+    await page.getByRole('link', { name: 'Your profile' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Creator');
+    await page.getByLabel('Account settings').click();
+  } else await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
   if (testInfo.project.name === 'mobile') await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Profile', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Logout', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Login / Profile', exact: true })).toBeVisible();
