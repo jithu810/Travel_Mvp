@@ -46,7 +46,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
   await page.setViewportSize(original);
   await page.goto('/discover');
   const nav = page.getByRole('navigation', { name: testInfo.project.name === 'mobile' ? 'Mobile navigation' : 'Main navigation' });
-  await nav.getByRole('link', { name: 'Explore', exact: true }).click();
+  await nav.getByRole('link', { name: testInfo.project.name === 'mobile' ? 'Search' : 'Explore', exact: true }).click();
   await expect(page).toHaveURL('/explore');
   if (testInfo.project.name === 'mobile') {
     await nav.getByRole('link', { name: 'Create Journey', exact: true }).click();
@@ -62,7 +62,7 @@ test('homepage shows published data and shell preserves anonymous and authentica
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Creator');
     await page.getByLabel('Account settings').click();
   } else await expect(page.getByRole('link', { name: 'Your profile' })).toContainText('Test Creator');
-  if (testInfo.project.name === 'mobile') await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Profile', exact: true })).toBeVisible();
+  if (testInfo.project.name === 'mobile') await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Account', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Logout', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Login / Profile', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
