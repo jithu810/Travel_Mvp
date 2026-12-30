@@ -30,7 +30,7 @@ export function Header() {
   ];
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`) || (href === '/explore' && (pathname.startsWith('/destination/') || pathname.startsWith('/journey/') || pathname.startsWith('/travel/')));
   return <>
-    <header className={`border-b border-line/60 bg-background ${pathname === '/discover' ? 'hidden md:block' : ''}`}>
+    <header data-site-chrome className={`border-b border-line/60 bg-background ${pathname === '/discover' ? 'hidden md:block' : ''}`}>
       <div className="mx-auto flex min-h-18 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link href="/discover" aria-label="Journey home" className="flex min-h-11 items-center gap-2.5 text-sm leading-tight font-bold tracking-tight sm:text-xl">
           <Image src="/images/app/logo.png" alt="" width={40} height={40} />

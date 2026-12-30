@@ -47,7 +47,9 @@ test('contextual login, narrow navigation, empty collections and sticky creation
   await page.goto('/journey/demo-goa-couple');
   const nav = page.getByRole('navigation', { name: info.project.name === 'mobile' ? 'Mobile navigation' : 'Main navigation' });
   await expect(nav.getByRole('link', { name: 'Explore', exact: true })).toHaveAttribute('aria-current', 'page');
-  for (const [action, message] of [['Save', 'Sign in to save'], ['Like journey', 'Sign in to like'], ['Remix This Journey', 'Sign in to remix']]) {
+  for (const [action, message] of info.project.name === 'mobile'
+    ? [['Save journey', 'Sign in to save'], [/^Like journey/, 'Sign in to like'], ['Remix', 'Sign in to remix']] as const
+    : [['Save', 'Sign in to save'], ['Like journey', 'Sign in to like'], ['Remix This Journey', 'Sign in to remix']] as const) {
     const trigger = page.getByRole('button', { name: action, exact: true });
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Log in to continue' });
@@ -59,8 +61,10 @@ test('contextual login, narrow navigation, empty collections and sticky creation
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
   }
-  await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
-  await expect(page).toHaveURL(/#journey-route$/);
+  if (info.project.name !== 'mobile') {
+    await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
+    await expect(page).toHaveURL(/#journey-route$/);
+  }
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('link', { name: 'Create Journey', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=.*create/);

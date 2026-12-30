@@ -30,10 +30,11 @@ test('map overlays, expand/collapse, mode changes and arrival retain a single wa
   });
   expect((await request.post('http://127.0.0.1:54329/rest/v1/rpc/save_journey', { headers, data: { payload: { id, title: 'Field test map', destination_slug: 'thenkasi', traveler_type: 'solo', duration_days: 1, status: 'published', stops: [{ id: crypto.randomUUID(), sequence: 1, name: 'First destination', latitude: 8.603315, longitude: 77.00279 }, { id: crypto.randomUUID(), sequence: 2, name: 'Next destination', latitude: 8.723348, longitude: 77.02781 }] } } })).ok()).toBe(true);
   try {
+    if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Phones show the app-like journey page.
     await page.goto(`/journey/${id}`);
     await expect(page.getByLabel('Journey controls')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start Journey' })).toBeVisible();
-    for (const [width,height] of sizes) {
+    for (const [width,height] of sizes.filter(([width]) => width >= 768)) {
       await page.setViewportSize({ width,height }); await page.getByRole('link', { name: 'Start Journey' }).scrollIntoViewIfNeeded();
       const controls = (await page.getByLabel('Journey controls').boundingBox())!, start = (await page.getByRole('link', { name: 'Start Journey' }).boundingBox())!;
       expect(start.y).toBeGreaterThanOrEqual(controls.y); expect(start.y + start.height).toBeLessThanOrEqual(controls.y + controls.height); expect(start.y).toBeGreaterThanOrEqual(0); expect(start.y + start.height).toBeLessThan(height);

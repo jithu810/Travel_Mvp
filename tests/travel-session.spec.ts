@@ -46,12 +46,13 @@ test('restoration rejects stale, foreign, reordered and corrupt sessions and dro
 });
 
 test('public Journey Story enters a manual preview without login and survives refresh', async ({ page }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 780 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/journey/demo-goa-couple');
   await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
   await expect(page).toHaveURL(/#journey-route$/);
   await page.getByRole('link', { name: 'Preview Travel Mode' }).click();
   await expect(page).toHaveURL('/travel/demo-goa-couple');
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 780 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A little slower, a little closer');
   await expect(page.getByTestId('travel-mode')).toHaveAttribute('data-state', 'NOT_STARTED');
   await page.getByRole('button', { name: 'Start Journey', exact: true }).click();

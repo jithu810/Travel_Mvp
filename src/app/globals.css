@@ -115,3 +115,6 @@ summary:focus-visible {
 
 /* Buddy, still: first frame of the wave sheet. */
 .buddy-still { width: 88px; height: 88px; flex: none; image-rendering: pixelated; background: url('/images/app/buddy-wave.png') 0 0 / 400% 200% no-repeat; }
+
+/* Full-screen phone pages hide the website header and footer. Error and not-found pages keep them. */
+@media (max-width: 767px) { body:has([data-phone-screen]) [data-site-chrome] { display: none; } }

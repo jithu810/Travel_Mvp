@@ -4,6 +4,7 @@ const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('
 const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: owner, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
 const headers = { Authorization: `Bearer ${token}` };
 
+// Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
 test('snapshot is public, compact and preserves Story actions at six viewports', async ({ page, request }, info) => {
   test.setTimeout(180000);
   const id = crypto.randomUUID(), draft = crypto.randomUUID();
@@ -13,7 +14,7 @@ test('snapshot is public, compact and preserves Story actions at six viewports',
   try {
     expect((await request.post('http://127.0.0.1:54329/rest/v1/rpc/save_journey', { headers, data: { payload } })).ok()).toBe(true);
     expect((await request.post('http://127.0.0.1:54329/rest/v1/rpc/save_journey', { headers, data: { payload: { ...payload, id: draft, title: 'Private snapshot secret', status: 'draft', stops: payload.stops.map(s => ({ ...s, id: crypto.randomUUID() })) } } })).ok()).toBe(true);
-    for (const [width, height] of [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]]) {
+    for (const [width, height] of [[768,1024],[820,1180],[1024,768],[844,390],[1280,900],[1440,1000]]) {
       await page.setViewportSize({ width, height }); await page.goto(`/journey/${id}`);
       const snapshot = page.getByRole('region', { name: 'Journey snapshot' });
       await expect(snapshot).toContainText('6 stops · 2 active days · Balanced pace');
