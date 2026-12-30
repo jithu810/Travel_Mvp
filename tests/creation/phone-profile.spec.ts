@@ -83,3 +83,20 @@ test('phone profile works like the app: header card, three-column tiles, drafts 
     expect(errors).toEqual([]);
   } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 });
+
+test('a long bio on a phone is cut short until More is tapped', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The app-like profile is for phones only.');
+  const profile = `http://127.0.0.1:54329/rest/v1/profiles?id=eq.${owner}`, bio = `${'Slow trips through tea hills and quiet beaches. '.repeat(5)}Last words.`;
+  try {
+    expect((await request.patch(profile, { headers, data: { bio } })).ok()).toBe(true);
+    await page.setViewportSize({ width: 320, height: 568 }); await page.goto('/profile/creator_a');
+    const card = page.getByRole('region', { name: 'Traveler profile' }), summary = card.locator('summary'), height = async () => (await card.boundingBox())!.height;
+    await expect(summary).toBeVisible();
+    const short = await height();
+    await page.screenshot({ path: info.outputPath('bio-short.png') });
+    await summary.click(); await expect.poll(height).toBeGreaterThan(short + 50); // All lines show.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('bio-open.png') });
+    await summary.click(); await expect.poll(height).toBe(short);
+  } finally { await request.patch(profile, { headers, data: { bio: '' } }); }
+});
