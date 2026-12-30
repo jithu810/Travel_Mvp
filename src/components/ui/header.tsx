@@ -7,27 +7,29 @@ import { usePathname } from 'next/navigation';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { useCompactNavigation } from '@/components/ui/use-compact-navigation';
 
-type NavIconName = 'home' | 'explore' | 'create' | 'saved' | 'profile';
+type NavIconName = 'globe' | 'search' | 'explore' | 'create' | 'saved' | 'profile';
 function NavIcon({ name }: { name: NavIconName }) {
   const paths = {
-    home: 'm3 10 9-7 9 7v10H7V10m3 10v-7h4v7',
+    globe: 'M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z',
+    search: 'm21 21-5-5M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
     explore: 'm16 8-3 5-5 3 3-5 5-3',
     create: 'M12 5v14M5 12h14',
     saved: 'M6 3h12v18l-6-4-6 4V3Z',
     profile: 'M5 21v-2a7 7 0 0 1 14 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   };
-  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{name === 'explore' && <circle cx="12" cy="12" r="9" />}<path d={paths[name]} /></svg>;
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{(name === 'explore' || name === 'globe') && <circle cx="12" cy="12" r="9" />}<path d={paths[name]} /></svg>;
 }
 
 export function Header() {
   const pathname = usePathname();
   const compact = useCompactNavigation(pathname);
   const [authenticated, setAuthenticated] = useState(false);
+  // Tab names and icons follow the mobile app.
   const mobileLinks: { href: string; label: string; icon: NavIconName }[] = [
-    { href: '/discover', label: 'Home', icon: 'home' },
-    { href: '/explore', label: 'Explore', icon: 'explore' },
+    { href: '/discover', label: 'Explore', icon: 'globe' },
+    { href: '/explore', label: 'Search', icon: 'search' },
     { href: '/create', label: 'Create', icon: 'create' },
-    { href: authenticated ? '/profile' : '/login', label: authenticated ? 'Profile' : 'Login', icon: 'profile' },
+    { href: authenticated ? '/profile' : '/login', label: authenticated ? 'Account' : 'Login', icon: 'profile' },
   ];
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`) || (href === '/explore' && (pathname.startsWith('/destination/') || pathname.startsWith('/journey/') || pathname.startsWith('/travel/')));
   return <>
@@ -51,7 +53,8 @@ export function Header() {
     <nav aria-label="Mobile navigation" data-compact={compact} className="group pointer-events-none fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex h-[66px] items-end justify-center md:hidden">
       <div className="pointer-events-auto grid w-full grid-cols-4 rounded-[2rem] border border-line bg-surface p-1 shadow-lg shadow-black/40 transition-[width] duration-[180ms] group-data-[compact=true]:w-[262px] motion-reduce:transition-none">
         {mobileLinks.map(({ href, label, icon }) => {
-          const active = current(href) || (icon === 'profile' && current('/saved'));
+          // Trip pages highlight no tab, as in the app.
+          const active = !/^\/(journey|travel)\//.test(pathname) && (current(href) || (icon === 'profile' && current('/saved')));
           return <Link key={icon} href={href} aria-label={icon === 'create' ? 'Create Journey' : undefined} aria-current={active ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center rounded-[1.75rem] text-[11px] font-medium transition-[min-height] duration-[180ms] group-data-[compact=true]:min-h-11 motion-reduce:transition-none ${active ? 'text-accent' : 'text-muted hover:text-accent'}`}>
             <span className={`flex h-7 w-10 items-center justify-center rounded-xl ${active ? 'bg-inset' : ''}`}><NavIcon name={icon} /></span>
             <span className="h-[18px] overflow-hidden leading-[18px] transition-[height,opacity] duration-[180ms] group-data-[compact=true]:h-0 group-data-[compact=true]:opacity-0 motion-reduce:transition-none">{label}</span>

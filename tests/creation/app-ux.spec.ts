@@ -46,7 +46,8 @@ test('contextual login, narrow navigation, empty collections and sticky creation
   if (info.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/journey/demo-goa-couple');
   const nav = page.getByRole('navigation', { name: info.project.name === 'mobile' ? 'Mobile navigation' : 'Main navigation' });
-  await expect(nav.getByRole('link', { name: 'Explore', exact: true })).toHaveAttribute('aria-current', 'page');
+  if (info.project.name === 'mobile') await expect(nav.locator('[aria-current]')).toHaveCount(0); // Trip pages highlight no tab, as in the app.
+  else await expect(nav.getByRole('link', { name: 'Explore', exact: true })).toHaveAttribute('aria-current', 'page');
   for (const [action, message] of info.project.name === 'mobile'
     ? [['Save journey', 'Sign in to save'], [/^Like journey/, 'Sign in to like'], ['Remix', 'Sign in to remix']] as const
     : [['Save', 'Sign in to save'], ['Like journey', 'Sign in to like'], ['Remix This Journey', 'Sign in to remix']] as const) {
