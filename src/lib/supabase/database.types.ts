@@ -33,6 +33,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       append_travel_track: { Args: { payload: Json }; Returns: Json };
+      get_profile_stats: { Args: { target_id: string }; Returns: Json };
       get_public_profile: { Args: { handle: string }; Returns: Json };
       get_account_journeys: { Args: { owner_id?: string; collection?: string }; Returns: Json[] };
       get_public_journeys: { Args: { destination_filter?: string; traveler_filter?: string; journey_filter?: string }; Returns: Json[] };
