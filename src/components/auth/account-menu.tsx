@@ -6,16 +6,21 @@ import { createClient } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/env';
 import { useLogout } from './use-logout';
 
-export function AccountMenu({ onUserChange }: { onUserChange?: (authenticated:boolean)=>void }) {
+export function AccountMenu({ onUserChange }: { onUserChange?: (userId: string | null)=>void }) {
   const [user, setUser] = useState<User | null>(null);
-  const { busy, error, logout } = useLogout(() => { setUser(null); onUserChange?.(false); });
+  const { busy, error, logout } = useLogout(() => { setUser(null); onUserChange?.(null); });
   const displayName = typeof user?.user_metadata.display_name === 'string' ? user.user_metadata.display_name : null;
   useEffect(() => {
     if (!getSupabaseConfig()) return;
     const client = createClient();
     let active = true;
-    void client.auth.getUser().then(({ data }) => { if (active) { setUser(data.user); onUserChange?.(!!data.user); } });
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => { if (active) { setUser(session?.user || null); onUserChange?.(!!session?.user); } });
+    let latest: string | null | undefined; // The user in the newest auth event, once there is one.
+    void client.auth.getUser().then(({ data, error }) => {
+      // A late answer about another user, or a failed check, must not replace a newer auth event.
+      const stale = data.user ? latest !== undefined && latest !== data.user.id : !!latest && ['AuthRetryableFetchError', 'AuthSessionMissingError'].includes(error?.name ?? '');
+      if (active && !stale) { setUser(data.user); onUserChange?.(data.user?.id ?? null); }
+    });
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => { latest = session?.user.id ?? null; if (active) { setUser(session?.user || null); onUserChange?.(session?.user.id ?? null); } });
     return () => { active = false; subscription.unsubscribe(); };
   }, [onUserChange]);
   return <div className="flex min-w-0 max-w-[60vw] flex-wrap items-center justify-end gap-2 text-sm md:max-w-64">

@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async headers() {
-    return ['/api/:path*', '/auth/:path*', '/login', '/create', '/saved', '/profile', '/profile/edit'].map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] }));
+    return ['/api/:path*', '/auth/:path*', '/login', '/create', '/saved', '/notifications', '/profile', '/profile/edit'].map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] }));
   },
   // Permit this development machine's LAN origin for dev assets and HMR only.
   allowedDevOrigins: ['192.168.1.4'],

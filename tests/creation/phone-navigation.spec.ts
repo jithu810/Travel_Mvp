@@ -32,7 +32,7 @@ test('phone bottom bar has the app\'s tabs and shrinks while scrolling', async (
     }
     for (const [width, height] of [[320, 568], [390, 664], [430, 932]]) {
       await page.setViewportSize({ width, height }); await page.goto('/explore');
-      await expect(nav.getByRole('link')).toHaveText(['Explore', 'Search', 'Create', 'Login']);
+      await expect(nav.getByRole('link')).toHaveText(['Explore', 'Search', 'Create', 'Notifications', 'Login']);
       await expect(nav.locator('[aria-current]')).toHaveText(['Search']);
       await page.waitForLoadState('networkidle'); await settle(false);
       const full = (await bar.boundingBox())!, slot = (await nav.boundingBox())!;
