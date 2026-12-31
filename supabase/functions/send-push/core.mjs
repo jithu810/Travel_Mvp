@@ -9,10 +9,12 @@ const PAUSE_BETWEEN_SENDS_MS = 500;
 const MAX_EXTRA_CALLS = 40; // per run, for splitting refused batches
 const EXPO_TIMEOUT_MS = 15_000;
 const RPC_TIMEOUT_MS = 10_000;
-const FINISH_RETRIES = 3;
+const FINISH_RETRIES = 2;
 const FINISH_RETRY_WAIT_MS = 1_000;
 const NAME_MAX = 60;
 const TICKET_ID = /^[A-Za-z0-9_-]{8,100}$/;
+// The only announcement link a tap may open directly.
+const JOURNEY_LINK = /^\/journey\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const KINDS = {
   friend_request: {
@@ -65,7 +67,9 @@ export function buildMessage(item) {
     priority: kind.priority,
     ttl: 86400,
     tag: item.notificationId,
-    data: { v: 1, type: kind.type, notificationId: item.notificationId, url: '/notifications' },
+    // No link field (a database without personal_announcements_v1) means the list, as does any other link.
+    data: { v: 1, type: kind.type, notificationId: item.notificationId,
+      url: typeof item.link === 'string' && JOURNEY_LINK.test(item.link) ? item.link : '/notifications' },
   };
 }
 
@@ -222,8 +226,12 @@ function tally(counts, results) {
 
 // Sends one claimed batch and records the answers. A refused part is split in halves, down to single messages, so
 // that one foreign phone token cannot take the others with it. Returns the reason to end the run, or null.
+// A phone refused on its own is dropped, but only when Expo accepted another message of the same batch after the whole
+// batch was refused: that shows our access token works. Without that proof it is retried. Real phones register again
+// when the app starts.
 // Time: an extra call starts only within the run budget (45 s) and the stale-claim limit, and after it at most one
-// call (15 s) and two finishes (43 s each) remain: under 146 s from the claim, inside the 3 minute lease.
+// call (15 s) and two finishes (32 s each) remain: about 124 s in all, inside the 150 s limit of an Edge Function on
+// the free plan and the 3 minute lease.
 async function deliver(deps, batch, limits, counts) {
   const record = async (results, hold = null) => {
     await finish(deps, 'push_finish_batch', { p_claim: batch.claimId, p_results: results, p_hold: hold });
@@ -232,6 +240,8 @@ async function deliver(deps, batch, limits, counts) {
   const retry = (items, code) => items.map((item) => ({ id: item.id, outcome: 'retry', code }));
   const work = [batch.messages]; // grows while it is walked: larger parts first
   const later = []; // refused or never sent, recorded together at the end
+  const alone = []; // refused as a single message
+  let accepted = false;
   let stop = null;
   for (let index = 0; index < work.length; index += 1) {
     if (index > 0) {
@@ -249,11 +259,12 @@ async function deliver(deps, batch, limits, counts) {
         const half = Math.ceil(part.length / 2);
         work.push(part.slice(0, half), part.slice(half));
       } else {
-        later.push(...answer.results);
+        (part.length === 1 ? alone : later).push(...answer.results);
       }
       continue;
     }
     await record(answer.results, answer.hold);
+    accepted ||= answer.results.some(({ outcome }) => outcome === 'ticketed');
     if (answer.stop) {
       // Unknown outcome or a fault of ours: send nothing more.
       stop = answer.stop;
@@ -261,6 +272,7 @@ async function deliver(deps, batch, limits, counts) {
       break;
     }
   }
+  later.push(...(accepted && !stop ? alone.map((result) => ({ ...result, outcome: 'drop' })) : alone));
   if (later.length) await record(later);
   return stop;
 }
