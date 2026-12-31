@@ -1,5 +1,5 @@
 // LOCAL ONLY: in-memory PGlite (scripts/lib/offline-db.mjs) with synthetic people. No hosted DSNs, credentials or environment files.
-// Covers 20261231090000_app_notifications_v1 (guard, untouched baseline, catalog/ACL, welcome, inbox, mark read, devices,
+// Covers 20261231032722_app_notifications_v1 (guard, untouched baseline, catalog/ACL, welcome, inbox, mark read, devices,
 // announcements, deletion) and executes every SQL block of docs/app-notifications.md, including the rollback.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';

@@ -1,4 +1,4 @@
--- LOCAL REVIEW PROPOSAL (P82). No live execution authorized; a live apply needs separate approval naming the project.
+-- Applied to the live project on 2026-12-31 as version 20261231032722 (P82).
 -- App notifications v1: welcome and announcement notifications next to the existing buddy notifications, and
 -- storage for push device tokens. Depends on profile_connections_auth_identity.
 -- Additive only: no existing function, table, owner, grant or policy changes. Nothing sends push messages yet.
