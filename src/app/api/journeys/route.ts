@@ -3,6 +3,7 @@ import { isAllowedRequestOrigin } from '@/lib/request-origin';
 import { createClient } from '@/lib/supabase/server';
 import { getSupabaseConfig } from '@/lib/env';
 import { validateJourney, type JourneyInput } from '@/lib/journey/editor';
+import { refreshPublicJourneys } from '@/lib/public-cache';
 import type { Json } from '@/lib/supabase/database.types';
 export async function POST(request: NextRequest) {
   if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: 'This request is not allowed.' }, { status: 403 });
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest) {
       const message = status === 409 ? 'This draft changed in another tab. Reload before saving.' : status === 403 ? 'Only your own journeys can be edited.' : status === 400 ? 'Check the journey details, stop order and uploaded images.' : 'Journey could not be saved. Check Supabase setup and try again.';
       return NextResponse.json({ error: message }, { status });
     }
+    refreshPublicJourneys();
     return NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch { return NextResponse.json({ error: 'Journey could not be saved. Please try again.' }, { status: 503 }); }
 }

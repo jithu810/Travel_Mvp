@@ -6,6 +6,8 @@ import { demoJourneys } from "./demo";
 import { getDestination } from "./destinations";
 import type { DiscoveryResult, Journey, TravelerFilter } from "./types";
 import { resolveMedia } from '@/lib/journey/media';
+import { cardMediaPaths, withCardMedia } from '@/lib/journey/thumbnail';
+import { publicCache } from '@/lib/public-cache';
 import { matchesDestination, type SelectedDestination } from './selected-destination';
 import type { ExploreResult } from './explore-types';
 import { matchesStop, storedCoordinates } from './explore-geography';
@@ -48,7 +50,10 @@ function publicClient() {
   });
 }
 
-async function fetchPublished(destination?: string, traveler: TravelerFilter = "all", id?: string) {
+// Seconds. Changes made in the mobile app, removals by a moderator and new likes can take this long to show.
+const listing = 60;
+
+const publishedRows = publicCache('published-rows', async (destination: string | null, traveler: string, id: string | null) => {
   const client = publicClient();
   if (!client) return null;
   const { data, error } = await client.rpc("get_public_journeys", {
@@ -57,10 +62,44 @@ async function fetchPublished(destination?: string, traveler: TravelerFilter = "
     ...(id ? { journey_filter: id } : {}),
   });
   if (error) throw error;
-  const rows = data as unknown as PublicRow[];
-  const media = await resolveMedia(client, rows.flatMap(row => [row.cover_image_path,row.creator_avatar]));
-  return rows.map(row => normalize({ ...row, cover_image_path: media.get(row.cover_image_path || '') || row.cover_image_path,creator_avatar: media.get(row.creator_avatar || '') || row.creator_avatar }));
+  return data as unknown as PublicRow[];
+}, listing);
+
+// Links are signed for an hour and reused for up to half of it: browsers can then keep
+// the photos between pages, and every link handed out still has 30 minutes left.
+// One bucket per call, so a failure in one is never kept with the answer of the other.
+// A single missing photo is kept: its card shows the destination picture until the links are renewed.
+const publicMedia = publicCache('public-media', async (paths: string[]) => {
+  const client = publicClient();
+  const media = client ? [...await resolveMedia(client, paths)] : [];
+  if (!media.length) throw new Error('Photo links are unavailable.');
+  return media;
+}, 1800);
+
+async function fetchPublished(destination?: string, traveler: TravelerFilter = "all", id?: string) {
+  const rows = await publishedRows(destination || null, traveler, id || null);
+  if (!rows) return null;
+  const paths = [...new Set(cardMediaPaths(rows))].filter(path => !!path).sort() as string[];
+  const media = new Map((await Promise.all(['journey-media/', 'profile-avatars/'].map(bucket => {
+    const own = paths.filter(path => path.startsWith(bucket));
+    return own.length ? publicMedia(own).catch(() => []) : [];
+  }))).flat());
+  return rows.map(row => normalize(withCardMedia(row, media)));
 }
+
+async function loadExploreRows(traveler: string, offset: number, excludeUserId?: string) {
+  const client = publicClient();
+  if (!client) return [];
+  let request = client.from('journeys')
+    .select('id,destination_slug,destination_name,destination_latitude,destination_longitude,published_at,journey_stops(id,name,sequence,latitude,longitude,mapbox_place_id)')
+    .eq('status', 'published').eq('is_demo', false).order('published_at', { ascending: false }).order('id');
+  if (traveler !== 'all') request = request.eq('traveler_type', traveler as Exclude<TravelerFilter, 'all'>);
+  if (excludeUserId) request = request.neq('user_id', excludeUserId);
+  const { data, error } = await request.range(offset, offset + 99);
+  if (error) throw error;
+  return data;
+}
+const exploreRows = publicCache('explore-rows', (traveler: string, offset: number) => loadExploreRows(traveler, offset), listing);
 
 // Keep the existing destination-query entry point compatible with Explore.
 export async function getDestinationJourneys(selected: SelectedDestination, traveler: TravelerFilter): Promise<DiscoveryResult> {
@@ -89,24 +128,16 @@ export type ExploreOptions = DiscoveryOptions & { excludeUserId?: string | null 
 
 export async function getExploreJourneys(selected: SelectedDestination | null, traveler: TravelerFilter, { excludeUserId, ...options }: ExploreOptions = {}): Promise<ExploreResult> {
   const empty: ExploreResult = { journeys: [], source: 'supabase', loaded: false };
-  const client = publicClient();
-  if (!client) return empty;
+  if (!getSupabaseConfig()) return empty;
   try {
-    const query = () => {
-      let request = client.from('journeys')
-        .select('id,destination_slug,destination_name,destination_latitude,destination_longitude,published_at,journey_stops(id,name,sequence,latitude,longitude,mapbox_place_id)')
-        .eq('status', 'published').eq('is_demo', false).order('published_at', { ascending: false }).order('id');
-      if (traveler !== 'all') request = request.eq('traveler_type', traveler);
-      if (excludeUserId) request = request.neq('user_id', excludeUserId);
-      return request;
-    };
-    type Row = NonNullable<Awaited<ReturnType<typeof query>>['data']>[number];
-    const matches: Row[] = [];
+    // Loads next to the scan below instead of after it.
+    const published = fetchPublished(undefined, traveler);
+    published.catch(() => {}); // Awaited below; the scan may fail or finish empty first.
+    const matches: Awaited<ReturnType<typeof exploreRows>> = [];
     // Bound stop-aware geography scanning as well as the 100-result collection.
     // This preserves older stop matches without walking the entire database.
     for (let offset = 0; matches.length < 100 && offset < 500; offset += 100) {
-      const { data, error } = await query().range(offset, offset + 99);
-      if (error) throw error;
+      const data = await (excludeUserId ? loadExploreRows(traveler, offset, excludeUserId) : exploreRows(traveler, offset));
       for (const row of data) if (row.destination_slug && (!selected || matchesDestination(selected, row) || row.journey_stops.some(stop => matchesStop(selected, stop)))) matches.push(row);
       if (!selected || data.length < 100) break;
     }
@@ -115,7 +146,7 @@ export async function getExploreJourneys(selected: SelectedDestination | null, t
     // The public projection supplies safe creator identity and aggregate likes.
     // One shared batch covers the normal browse window; never query profiles,
     // saves or travel sessions from discovery.
-    const cards = new Map((await fetchPublished(undefined, traveler) || []).filter(j => !j.isDemo).map(j => [j.id, j]));
+    const cards = new Map((await published || []).filter(j => !j.isDemo).map(j => [j.id, j]));
     const slugs = [...new Set(rows.filter(row => !cards.has(row.id)).map(row => row.destination_slug!))];
     for (let index = 0; index < slugs.length; index += 5) {
       const batches = await Promise.all(slugs.slice(index, index + 5).map(slug => fetchPublished(slug, traveler)));
