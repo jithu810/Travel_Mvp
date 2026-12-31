@@ -65,6 +65,8 @@ test('destination OR stop discovery, distinct journey groups, bounded previews a
     }
   }
   await page.getByRole('navigation', { name: 'Traveler type filters' }).getByRole('link', { name: 'Friends', exact: true }).click();
+  // Wait for the filtered list: all() reads the cards once and does not retry.
+  await expect(page.getByRole('link', { name: `Open journey: ${titles[0]}` })).toHaveCount(0);
   for (const card of await page.getByTestId('journey-card').all()) await expect(card).toHaveAttribute('data-traveler', 'friends');
   await page.reload(); await expect(page.getByRole('link', { name: `Open journey: ${titles[1]}` })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
