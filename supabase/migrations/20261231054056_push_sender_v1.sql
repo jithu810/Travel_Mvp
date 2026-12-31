@@ -1,4 +1,4 @@
--- REVIEW PROPOSAL ONLY until applied with its own approval (P84). Runbook and rollback: docs/push-sender.md.
+-- Applied live 2026-12-31 as 20261231054056 (P84), with enabled = false. Runbook and rollback: docs/push-sender.md.
 -- Push sender v1: an outbox for buddy and announcement pushes, filled by two statement triggers, and four
 -- service_role-only functions used by the send-push Edge Function. Depends on app_notifications_v1.
 -- Additive only: no existing function, table grant or policy changes. Creates no extension, cron job or secret,
