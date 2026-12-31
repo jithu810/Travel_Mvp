@@ -14,8 +14,8 @@ next; never paste sections 4 and 5 together, or everyone gets a text nobody has 
 - The owner can send an announcement to one test account, then to everyone.
 - The app reads buddy and app notifications through one list (`list_notifications`,
   `get_unread_notifications`, `mark_notifications_read`).
-- Phones can store their push token (`register_push_device`, `unregister_push_device`). **Nothing sends push
-  messages yet**; that is a later change.
+- Phones can store their push token (`register_push_device`, `unregister_push_device`). The push
+  sender is separate and ships switched off: see [push-sender.md](push-sender.md).
 
 ## 1. Applying
 
@@ -165,6 +165,9 @@ own statement time limit: PostgreSQL cancels it as a whole.
 
 **Deletes all app notifications, announcements and stored device tokens.** Buddy notifications are not touched.
 Release an app build that no longer calls these functions first.
+
+If the [push sender](push-sender.md) is installed, back it out first: disable it, unschedule its cron jobs, run its
+rollback, and only then run the block below.
 
 ```sql
 begin;
