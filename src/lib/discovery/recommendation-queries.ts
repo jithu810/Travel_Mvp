@@ -9,11 +9,22 @@ import { getDestination } from './destinations';
 import { discoveryViewer } from './viewer';
 import { recommendJourneys, type RecommendationFeatures } from './recommendations';
 import type { Journey } from './types';
+import { publicCache } from '@/lib/public-cache';
+
+// One anonymous, published-only batch for <=140 journeys. No profile,
+// private note, track, session or signed-image queries are needed here.
+async function loadFeatureRows(ids: string[]) {
+  const { data, error } = await seoClient()!.from('journeys')
+    .select('id,user_id,status,destination_slug,destination_name,destination_latitude,destination_longitude,traveler_type,duration_days,published_at,copied_from_journey_id,journey_stops(id,name,sequence,latitude,longitude,day_number,description,photo_path,rating)')
+    .in('id', ids).eq('status', 'published').eq('is_demo', false).limit(140);
+  if (error) throw error;
+  return data;
+}
+const featureRows = publicCache('recommendation-rows', loadFeatureRows, 60);
 
 export async function homeRecommendations(journeys: readonly Journey[], alreadyVisible: readonly string[] = []) {
   const empty = { results: [], personalized: false };
-  const client = seoClient();
-  if (!client || !getSupabaseConfig() || !journeys.length) return empty;
+  if (!getSupabaseConfig() || !journeys.length) return empty;
   let viewerId: string | null = null, savedIds: string[] = [], likedIds: string[] = [];
   try {
     // Shares Home's request-scoped auth lookup instead of a second getUser().
@@ -29,14 +40,11 @@ export async function homeRecommendations(journeys: readonly Journey[], alreadyV
       savedIds = saved.error ? [] : (saved.data || []).map(row => row.journey_id).filter(isJourneyId).slice(0, 20);
       likedIds = liked.error ? [] : (liked.data || []).map(row => row.journey_id).filter(isJourneyId).slice(0, 20);
     }
-    const ids = [...new Set([...journeys.slice(0, 100).map(j => j.id), ...savedIds, ...likedIds].filter(isJourneyId))];
-    if (!ids.length) return empty;
-    // One anonymous, published-only batch for <=140 journeys. No profile,
-    // private note, track, session or signed-image queries are needed here.
-    const { data, error: queryError } = await client.from('journeys')
-      .select('id,user_id,status,destination_slug,destination_name,destination_latitude,destination_longitude,traveler_type,duration_days,published_at,copied_from_journey_id,journey_stops(id,name,sequence,latitude,longitude,day_number,description,photo_path,rating)')
-      .in('id', ids).eq('status', 'published').eq('is_demo', false).limit(140);
-    if (queryError || !data) return empty;
+    const listed = [...new Set(journeys.slice(0, 100).map(j => j.id).filter(isJourneyId))];
+    // The viewer's own saves and likes are never part of the shared cache.
+    const own = [...new Set([...savedIds, ...likedIds])].filter(id => !listed.includes(id));
+    if (!listed.length && !own.length) return empty;
+    const data = (await Promise.all([listed.length ? featureRows(listed) : [], own.length ? loadFeatureRows(own) : []])).flat();
     const features = new Map<string, RecommendationFeatures>();
     for (const row of data) {
       const stops = [...row.journey_stops].sort((a, b) => a.sequence - b.sequence);
