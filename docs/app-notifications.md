@@ -1,7 +1,7 @@
 # App notifications: runbook
 
 For the app owner. Run these in the Supabase dashboard SQL editor of the app's project. Sections 1 and 8 cover
-applying the `20261231090000_app_notifications_v1` migration and backing it out; sections 2 to 7 need it applied.
+applying the `20261231032722_app_notifications_v1` migration and backing it out; sections 2 to 7 need it applied.
 Applying it, and every block marked **CHANGES LIVE DATA**, needs its own approval naming the project.
 
 Each block is marked **READ ONLY** or **CHANGES LIVE DATA**. Run one block at a time and read its result before the
