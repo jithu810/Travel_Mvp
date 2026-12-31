@@ -1,4 +1,4 @@
--- NOT applied. The version in the file name is provisional.
+-- Applied live 2026-12-31 as 20261231081816 (P91). Runbook and rollback: docs/app-notifications.md section 9.
 -- Personal announcements v1: {name} in an announcement becomes each recipient's own name, /journey/<id> links are
 -- checked, and the push sender's claim also returns the notification's link. Depends on app_notifications_v1 and
 -- push_sender_v1. Replaces two functions in place (same signature, so owner and grants stay); no new tables, grants or
