@@ -6,10 +6,22 @@ const fresh='10000000-0000-0000-0000-000000000003';
 const users=new Map([owner,other,fresh].map((id,index)=>[id,{ id,aud:'authenticated',role:'authenticated',email:index===2 ? 'new@example.com' : index ? 'traveler@example.com' : 'creator@example.com',app_metadata:{ provider:'email',providers:['email'] },user_metadata:{ display_name:index===2 ? 'A traveler with a considerably longer display name' : index ? 'Test Traveler' : 'Test Creator' },created_at:new Date().toISOString() }]));
 const profiles=new Map([owner,other,fresh].map((id,index)=>[id,{ id,username:index===2 ? 'new_creator' : index ? 'traveler_b' : 'creator_a',display_name:index===2 ? 'New Traveler' : index ? 'Test Traveler' : 'Test Creator',bio:'',avatar_path:null }]));
 const journeys=new Map(),tracks=new Map(),objects=new Map(),likes=new Set(),saves=new Set();
+// Buddy requests and their notifications. Seeded per test through /__test/connections and reset after it.
+const requests=new Map(),notifications=new Map();
+const newestFirst=(a,b)=>b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+function connectionSummary(actor,target) {
+  const all=[...requests.values()],pair=all.filter(r=>(r.sender===actor && r.recipient===target) || (r.sender===target && r.recipient===actor));
+  const req=pair.find(r=>r.status==='pending' || r.status==='accepted');
+  const relation=!req ? 'none' : req.status==='accepted' ? 'friends' : req.sender===actor ? 'outgoing' : 'incoming';
+  return { targetId:target,friendStatus:relation,requestId:req?.id ?? null,requestRevision:req?.revision ?? null,following:false,followRevision:0,
+    friendsCount:all.filter(r=>r.status==='accepted' && (r.sender===actor || r.recipient===actor)).length,followingCount:0,
+    unreadCount:[...notifications.values()].filter(n=>n.recipient===actor && n.readAt===null).length };
+}
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=','base64');
 const server=http.createServer(async(request,response)=>{
   response.setHeader('Access-Control-Allow-Origin','http://localhost:3200');
-  response.setHeader('Access-Control-Allow-Headers','authorization,apikey,content-type,x-client-info,x-supabase-api-version');
+  // postgrest-js names the schema in content-profile; only the connection RPCs need it from the browser so far.
+  response.setHeader('Access-Control-Allow-Headers',`authorization,apikey,content-type,x-client-info,x-supabase-api-version${/_profile_connections?$/.test(request.url) ? ',content-profile' : ''}`);
   response.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');
   if (request.method==='OPTIONS') { response.writeHead(204); return response.end(); }
   const url=new URL(request.url,'http://127.0.0.1:54329');
@@ -26,6 +38,50 @@ const server=http.createServer(async(request,response)=>{
   function json(value,status=200) { response.writeHead(status,{ 'Content-Type':'application/json' }); response.end(JSON.stringify(value)); }
   function card(j) { const p=profiles.get(j.user_id); return { ...j,creator_id:j.user_id,creator_name:p.display_name || p.username,creator_username:p.username,creator_avatar:p.avatar_path,likes_count:[...likes].filter(key=>key.endsWith(`:${j.id}`)).length,saved:saves.has(relation(j.id)),liked:likes.has(relation(j.id)),stops:j.stops.map(s=>({ ...s,position:s.sequence })) }; }
   if (url.pathname==='/health') return json({ ok:true });
+  // Test-only: DELETE clears, POST adds synthetic rows, GET shows what the writes left behind.
+  if (url.pathname==='/__test/connections') {
+    if (request.method==='DELETE') { requests.clear(); notifications.clear(); }
+    if (request.method==='POST') {
+      for (const r of body.requests || []) requests.set(r.id,{ ...requests.get(r.id),...r });
+      for (const n of body.notifications || []) notifications.set(n.id,{ ...notifications.get(n.id),...n });
+    }
+    return json({ requests:[...requests.values()],notifications:[...notifications.values()] });
+  }
+  if (['get_profile_connections','list_profile_connections','mutate_profile_connection'].some(name=>url.pathname===`/rest/v1/rpc/${name}`)) {
+    if (!uid) return json({ code:'42501',message:'permission denied' },401);
+    const invalid=message=>json({ code:'22023',message },400);
+    if (url.pathname.endsWith('/list_profile_connections')) {
+      if (body.collection!=='inbox') return invalid('Invalid collection');
+      const take=Math.min(Math.max(body.page_limit ?? 20,1),50);
+      let after=null;
+      if (body.cursor!=null) { try { after=JSON.parse(body.cursor); } catch { /* Rejected below. */ } if (!after?.time || !after?.id) return invalid('Invalid cursor'); }
+      const rows=[...notifications.values()].filter(n=>n.recipient===uid && (!after || newestFirst({ createdAt:after.time,id:after.id },n)<0)).sort(newestFirst);
+      const items=rows.slice(0,take).map(n=>{ const p=profiles.get(n.actor),r=requests.get(n.requestId); return { id:n.id,person:{ id:n.actor,username:p.username,displayName:p.display_name || p.username || 'Traveler',avatar:p.avatar_path },requestId:r.id,revision:r.revision,status:r.status,kind:n.kind,readAt:n.readAt,createdAt:n.createdAt }; });
+      const last=items.at(-1);
+      return json({ items,nextCursor:rows.length>take ? JSON.stringify({ time:last.createdAt,id:last.id }) : null });
+    }
+    const target=body.target_id;
+    if (!profiles.has(target)) return invalid('Profile unavailable');
+    if (url.pathname.endsWith('/get_profile_connections')) return json(connectionSummary(uid,target));
+    if (body.action==='read') {
+      const ids=body.notification_ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length>50) return invalid('Invalid notifications');
+      if (ids.some(id=>notifications.get(id)?.recipient!==uid)) return json({ code:'42501',message:'Notification unavailable' },403);
+      for (const id of ids) notifications.get(id).readAt ||= new Date().toISOString();
+      return json(connectionSummary(uid,target));
+    }
+    if (!['accept','decline'].includes(body.action)) return invalid('Invalid action');
+    const req=requests.get(body.request_id);
+    if (!req || !((req.sender===uid && req.recipient===target) || (req.sender===target && req.recipient===uid))) return json({ code:'42501',message:'Request unavailable' },403);
+    if (req.recipient!==uid) return json({ code:'42501',message:'Recipient required' },403);
+    if (!(body.expected_revision>=1)) return invalid('Revision required');
+    if (req.status!=='pending') return json(connectionSummary(uid,target));
+    if (req.revision!==body.expected_revision) return json({ code:'40001',message:'Request changed. Refresh before trying again.' },409);
+    req.status=body.action==='accept' ? 'accepted' : 'declined';
+    req.revision++;
+    if (body.action==='accept') { const id=crypto.randomUUID(); notifications.set(id,{ id,recipient:req.sender,actor:uid,requestId:req.id,kind:'friend_accepted',readAt:null,createdAt:new Date().toISOString() }); }
+    return json(connectionSummary(uid,target));
+  }
   if (url.pathname==='/auth/v1/user') return authenticated ? json(users.get(uid)) : json({ message:'Unauthorized' },401);
   if (url.pathname==='/auth/v1/logout') { response.writeHead(204); return response.end(); }
   if (url.pathname==='/auth/v1/.well-known/jwks.json') return json({ keys:[] });

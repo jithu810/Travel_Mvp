@@ -43,6 +43,9 @@ export type Database = {
       copy_journey: { Args: { source_id: string }; Returns: string };
       get_feed_preferences: { Args: { [_ in never]: never }; Returns: FeedPreferences };
       set_feed_preferences: { Args: { p_tags: string[]; p_traveler_type: FeedPreferences["traveler_type"]; p_skipped?: boolean }; Returns: FeedPreferences };
+      get_profile_connections: { Args: { target_id: string }; Returns: Json };
+      list_profile_connections: { Args: { collection: string; cursor?: string | null; page_limit?: number }; Returns: Json };
+      mutate_profile_connection: { Args: { target_id: string; action: string; request_id?: string; expected_revision?: number; enabled?: boolean; notification_ids?: string[] }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
