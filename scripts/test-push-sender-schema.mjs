@@ -1,5 +1,5 @@
 // LOCAL ONLY: in-memory PGlite (scripts/lib/offline-db.mjs) with synthetic people. No hosted DSNs, credentials or environment files.
-// Covers 20261231120000_push_sender_v1 (guard, untouched baseline, ACL, triggers, claim/finish/receipts, tick, health) and
+// Covers 20261231054056_push_sender_v1 (guard, untouched baseline, ACL, triggers, claim/finish/receipts, tick, health) and
 // runs the SQL blocks of docs/push-sender.md. net, vault and cron are stand-ins: see the note printed at the end.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';

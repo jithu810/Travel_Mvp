@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const heading = 'text-xl font-semibold text-foreground';
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy Policy" updated={{ dateTime: '2026-12-29', label: '29 December 2026' }}>
+  return <LegalPage title="Privacy Policy" updated={{ dateTime: '2026-12-31', label: '31 December 2026' }}>
     <p>Journey Buddy is a travel service available as a mobile app and at journeycreator.site. This policy explains how information is handled when you discover, create, save or share journeys and use account and travel features.</p>
 
     <section aria-labelledby="privacy-account" className="space-y-3">
@@ -35,6 +35,14 @@ export default function PrivacyPage() {
       <p>When you accept our Terms of Service in the app, we record the version you accepted and the time.</p>
     </section>
 
+    <section aria-labelledby="privacy-notifications" className="space-y-3">
+      <h2 id="privacy-notifications" className={heading}>Notifications</h2>
+      <p>The app keeps a list of notifications for your account, such as buddy requests, accepted requests, a welcome message and our announcements, and records which ones you have read.</p>
+      <p>If you allow phone notifications in the mobile app, we store a push token, which is an identifier for the app on your phone, together with your account and the type of phone. We use it to tell you about buddy requests and accepted requests, and to send occasional news and updates about Journey Buddy.</p>
+      <p>Phone notifications are delivered through Expo and Google&apos;s Firebase Cloud Messaging. They receive the push token and the text of the notification. When you send or accept a buddy request, that text includes your name as shown on your profile, and it can appear on the other person&apos;s lock screen. Google&apos;s software in the app also uses an installation identifier and basic device and app version details.</p>
+      <p>Phone notifications are optional. You can turn them all off, or only the &quot;News and updates&quot; category, in your phone&apos;s notification settings for the app. Notifications still appear in the list inside the app.</p>
+    </section>
+
     <section aria-labelledby="privacy-location" className="space-y-3">
       <h2 id="privacy-location" className={heading}>Maps and location</h2>
       <p>Mapbox provides maps, place search and road-route calculations. These features can send Mapbox map requests, search text and relevant coordinates, including your current position and next stop when you use location-based routing.</p>
@@ -49,7 +57,7 @@ export default function PrivacyPage() {
     <section aria-labelledby="privacy-storage" className="space-y-3">
       <h2 id="privacy-storage" className={heading}>Sessions, local storage and service providers</h2>
       <p>The website uses authentication cookies and browser local or session storage for sign-in and feature recovery. The mobile app uses on-device storage for its session, a short-lived pending Google sign-in record, preferences and recovery data. Clearing browser or app storage can remove local data and sign you out.</p>
-      <p>Supabase processes authentication, database and uploaded-media information. Google handles Google account authentication. Mapbox processes map, search and routing requests, and Vercel hosts the website. These providers receive information needed to operate their parts of the service and may process technical records such as IP addresses, device or browser information and request logs under their own service arrangements.</p>
+      <p>Supabase processes authentication, database and uploaded-media information. Google handles Google account authentication. Mapbox processes map, search and routing requests, Expo and Google deliver phone notifications, and Vercel hosts the website. These providers receive information needed to operate their parts of the service and may process technical records such as IP addresses, device or browser information and request logs under their own service arrangements.</p>
       <p>If you email support, we use your email address and the information in your message to respond and investigate the request. Service and security records may also be needed to diagnose failures, prevent abuse or meet applicable obligations.</p>
     </section>
 
@@ -69,6 +77,8 @@ export default function PrivacyPage() {
         <li><strong>Account and content:</strong> while your account is open, unless you delete the content sooner.</li>
         <li><strong>Photos you delete or replace, including photos in deleted journeys:</strong> removed from our storage within 30 days. If another person&apos;s copy of your published journey still uses a photo, that photo remains while the copy does.</li>
         <li><strong>After an account deletion request:</strong> we delete your account and its associated data within 30 days of your request, once we have verified that you control the account.</li>
+        <li><strong>Push tokens:</strong> removed from our service when you sign out while online, when a delivery attempt shows that the token is no longer valid, or when your account is deleted. Turning notifications off in your phone settings stops them from being shown but does not remove the token straight away.</li>
+        <li><strong>Phone notification delivery records:</strong> status records without the notification text, normally cleared within about two weeks.</li>
         <li><strong>Reports:</strong> up to 90 days, after which they are cleared when our next report cleanup runs. A report can remain for that time after an account is deleted, without its link to that account.</li>
         <li><strong>Backups and security records:</strong> copies may remain for a limited time after deletion, until they expire or are no longer needed for security or legal reasons.</li>
         <li><strong>Data on your device:</strong> until it expires, or you clear the app or browser storage.</li>
