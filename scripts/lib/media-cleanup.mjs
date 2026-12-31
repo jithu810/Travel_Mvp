@@ -56,7 +56,7 @@ export async function listFiles(client, bucket, prefix = '') {
     for (const item of data) {
       const name = prefix ? `${prefix}/${item.name}` : item.name;
       if (item.id === null) files.push(...await listFiles(client, bucket, name));
-      else files.push({ bucket, name, size: Number(item.metadata?.size) || 0, createdAt: item.created_at, updatedAt: item.updated_at });
+      else files.push({ bucket, name, size: Number(item.metadata?.size) || 0, type: item.metadata?.mimetype, cacheControl: item.metadata?.cacheControl, createdAt: item.created_at, updatedAt: item.updated_at });
     }
     offset += data.length;
   }

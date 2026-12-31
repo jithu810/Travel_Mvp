@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fixtureSql, migrationDirectory } from './lib/offline-db.mjs';
-import { backup, copyInto, differences, fingerprint, runTool } from './lib/region-move.mjs';
+import { backup, copyInto, differences, emptyTarget, fingerprint, isPlatform, runTool } from './lib/region-move.mjs';
 
 if (process.argv[2] !== '--run-synthetic-fixtures') throw new Error('Usage: node scripts/test-region-move-native.mjs --run-synthetic-fixtures');
 const bin = fileURLToPath(new URL('../.local-tests/customize-stops-pg/pgsql/bin', import.meta.url));
@@ -59,6 +59,8 @@ try {
   const pushTable = await exec(oldDb, "select to_regclass('private.push_settings') is not null");
   if (pushTable === 't') await exec(oldDb, 'update private.push_settings set enabled = true', owner);
 
+  await exec(oldDb, `do $x$ begin execute 'create function public.windows_lines() returns int language sql as ' || quote_literal('select 1' || chr(13) || chr(10) || '+ 1'); end $x$;`, owner);
+  // Both databases share their roles here, so the setting is changed between the backup and the copy.
   const source = at(oldDb, owner), target = at(newDb, owner);
   const oldPrint = await fingerprint(bin, source);
   const extras = await backup(bin, source, folder);
@@ -68,10 +70,14 @@ try {
 
   // A failing copy leaves nothing behind.
   await exec(newDb, `create function public.refuse() returns trigger language plpgsql as $$ begin raise exception 'stop'; end $$; create table public.in_the_way(id int);`, owner);
-  await assert.rejects(copyInto(bin, target, folder), /not empty/); checks++;
+  await exec('postgres', 'alter role journey_rpc inherit; alter role chat_rpc inherit');
+  let recorded = 0;
+  await assert.rejects(copyInto(bin, target, folder, () => { recorded++; }), /not empty/); ok(recorded === 0, 'a refused copy is not recorded');
+  await assert.rejects(emptyTarget(bin, target), /does not look like our copy/); checks++;
   await exec(newDb, 'drop table public.in_the_way; drop function public.refuse();', owner);
 
-  await copyInto(bin, target, folder);
+  await copyInto(bin, target, folder, () => { recorded++; }); ok(recorded === 1, 'a started copy is recorded');
+  ok(await exec('postgres', `select string_agg(rolname || rolinherit::text, ',' order by rolname) from pg_roles where rolname in ('chat_rpc','journey_rpc')`) === 'chat_rpcfalse,journey_rpcfalse', 'role settings are restored');
   const newPrint = await fingerprint(bin, target);
   const found = differences(oldPrint, newPrint);
   assert.deepEqual(found, [], `differences:\n${found.join('\n')}`); checks++;
@@ -88,6 +94,35 @@ try {
     ['a missing storage rule', `do $d$ declare p text; begin select policyname into p from pg_policies where schemaname = 'storage' limit 1; execute format('drop policy %I on storage.objects', p); end $d$`, /policies: storage\.objects .* missing/],
     ['a missing trigger', 'drop trigger on_auth_user_created on auth.users', /triggers: auth\.users .* missing/],
   ]) { await exec(newDb, sql, owner); ok(differences(oldPrint, await fingerprint(bin, target)).some(line => expected.test(line)), `the comparison notices ${what}`); }
+  for (const [what, sql, expected] of [
+    ['a default permission outside a schema', `alter default privileges for role ${owner} revoke execute on functions from public`, /default_privileges: .*everywhere/],
+    ['a role membership', `grant authenticated to journey_rpc`, /roles: journey_rpc differs/],
+    ['access rules switched off', 'alter table storage.objects disable row level security', /platform_rls: storage\.objects differs/],
+    ['a moved sequence', `select setval('private.push_outbox_id_seq', 9999)`, /sequences: private\.push_outbox_id_seq differs/],
+  ]) { await exec(newDb, sql, owner); ok(differences(oldPrint, await fingerprint(bin, target)).some(line => expected.test(line) && !isPlatform(line)), `the comparison notices ${what}`); }
+  await assert.rejects(backup(bin, target, join(home, 'other')), /does not handle these.*journey_rpc.*outside a schema/); checks++;
+  await exec(newDb, `revoke authenticated from journey_rpc; alter default privileges for role ${owner} grant execute on functions to public; alter table storage.objects enable row level security`, owner);
+
+  await exec(newDb, 'grant select on auth.users to anon', owner);
+  ok(differences(oldPrint, await fingerprint(bin, target)).some(line => /platform_access: auth\.users WIDER added: anon SELECT/.test(line) && !isPlatform(line)), 'the comparison notices wider access to a Supabase schema');
+  await exec(newDb, 'revoke select on auth.users from anon', owner);
+  const access = rights => ({ platform_access: { x: rights } });
+  ok(differences(access(['anon SELECT', 'anon INSERT']), access(['anon SELECT'])).every(isPlatform), 'narrower access is only shown');
+  ok(!isPlatform(differences({ extensions: { a: [1] } }, { extensions: {} })[0]), 'a missing extension is a real difference');
+
+  // Switch day: remove the first copy, then make a fresh one.
+  await exec(newDb, 'update private.push_settings set enabled = true', owner);
+  await assert.rejects(emptyTarget(bin, target), /looks live/); checks++;
+  await exec(newDb, 'update private.push_settings set enabled = false', owner);
+  await emptyTarget(bin, target);
+  ok(await exec(newDb, 'select count(*) from auth.users') === '0', 'the accounts are removed');
+  await exec(oldDb, `update auth.users set raw_user_meta_data = '{"display_name":"later"}' where id = '${id(1)}'`, owner);
+  const laterPrint = await fingerprint(bin, source), fresh = join(home, 'backup-2');
+  await backup(bin, source, fresh); await copyInto(bin, target, fresh);
+  assert.deepEqual(differences(laterPrint, await fingerprint(bin, target)), []); checks++;
+
+  // Error text never carries row values.
+  await assert.rejects(runTool(bin, 'psql', target, ['-v', 'ON_ERROR_STOP=1'], { input: `select 'private@example.test'::uuid` }), error => /invalid input/.test(error.message) && !error.message.includes('private@')); checks++;
   console.log(`region move rehearsal passed: ${checks} checks`);
 } finally {
   spawnSync(join(bin, 'pg_ctl.exe'), ['stop', '-w', '-m', 'immediate', '-D', data], { stdio: 'ignore', windowsHide: true });

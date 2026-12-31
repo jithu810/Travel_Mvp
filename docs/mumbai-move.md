@@ -1,6 +1,16 @@
 # Moving the Supabase project from Seoul to Mumbai
 
-Status: **plan approved 2026-12-31, step 0 (local scripts and tests) in progress. Nothing live has been created, copied or changed.** Backlog item: P104.
+Status (2026-12-31): **steps 1 to 6 done in Mumbai except the Vercel values, step 7 partly done. The live site and app still use Seoul.** Backlog item: P104.
+
+| Step | State |
+|---|---|
+| 1-3 Project, backup, extensions | done (`journey-mumbai`, PostgreSQL 17) |
+| 4 First copy | done: 36 tables, 19 accounts, 348 photos |
+| 5 Compare | rows, rules and triggers match; the remaining differences are explained (line endings in 13 functions; 8 roles with INHERIT, which the next copy corrects). Photos compared by name, size and type only: run `photos-compare` with the final copy |
+| 6 Settings | done: functions, secrets, Vault, addresses, Google, Resend sender, sign-up email. Open: Vercel |
+| 7 Tests passed | web pages and photos, old password, new sign-up with email, Google in the mobile app, message list in the app; push accepted by Expo |
+| 7 Tests open | private draft with a photo, buddy request, report, page times, push shown on a phone (needs the new Android build) |
+| 8 Preparation open | web branch `icn1` to `bom1` and the cache key |
 
 Every step marked **LIVE** needs its own approval naming the project. Passwords, keys and tokens are typed by the owner
 into the dashboards or into the script's own window. They never go into chat, the repo or a ticket.
@@ -54,11 +64,28 @@ Free plan: 1 of 2 active projects used. Mumbai could be selected in the New proj
 - Web change on its own branch: `vercel.json` region `icn1` to `bom1`, and the Supabase address added to the key of the
   shared cache in `src/lib/public-cache.ts`. Vercel can keep that cache across deployments; without this the new site
   could show journeys and photo links from Seoul for up to 30 minutes.
-- Compare the live code of `registration-email-check` with `backend/email-registration/index.js` in the mobile repo, and
-  note the names of its secrets.
+- Done 2026-12-31: the live `registration-email-check` (`index.js` and `handler.ts`) matches `backend/email-registration/`
+  in the mobile repo. It needs one secret of our own, `EMAIL_LOOKUP_HASH_SECRET` (a new random value is fine).
 - The Buddy chat backend uses the Supabase address and public key too (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`); it is in the settings list.
 - Practice run: `node scripts/test-region-move-native.mjs --run-synthetic-fixtures` (own temporary database, made-up data).
-- Write and test the copy, compare and photo scripts against the local test database with made-up data.
+- Photo and guard tests (made-up storage server), from the workspace folder:
+  `python scripts/testwatch.py run travel-mvp-web scripts/test-region-move-photos.mjs`.
+
+### Commands (the owner runs them in a terminal)
+`node scripts/region-move.mjs <step> --project <ref> --folder <backup folder>`; database steps also need
+`--host <session pooler host>` from the Connect window of that project and `--ca <certificate file>` (Database, Settings,
+SSL configuration), so the password only goes to the real server.
+
+| Step | Reads | Writes |
+|---|---|---|
+| `backup`, then `photos-save` | Seoul | the backup folder |
+| `copy`, then `photos-copy` | the backup folder | Mumbai, after a typed confirmation |
+| `compare`, `photos-compare` | the backup folder and either project | nothing |
+| `empty` | - | Mumbai: removes the first copy before the fresh one on switch day; refuses when push is on or after `mark-live` |
+| `mark-live` | - | the backup folder only: run for **every** folder just before the switch |
+
+Database steps ask for the database password, photo steps for the project's secret key. A photo step that stops can be run
+again and continues. `compare` on Seoul shows whether anything changed since the backup (step 8).
 
 ### 1. Create the project (LIVE, owner)
 - Same organization, region **South Asia (Mumbai)** chosen by name, never "Asia-Pacific".
@@ -72,8 +99,8 @@ Free plan: 1 of 2 active projects used. Mumbai could be selected in the New proj
   delete it when the old project is retired.
 
 ### 3. Prepare Mumbai (LIVE)
-- Enable `pg_net` (schema `extensions`) and `pg_cron`; compare the other extensions.
-- Create the 8 roles with the same memberships.
+- In the dashboard only, not with a migration tool: enable `pg_net` (schema `extensions`) and `pg_cron`; compare the other
+  extensions. `copy` creates the 8 roles itself.
 
 ### 4. Copy (LIVE, writes to Mumbai only; the owner runs the script)
 1. Structure of `public` and `private`, and the migration history.
@@ -89,7 +116,8 @@ If it fails, Mumbai is emptied or recreated (separate approval) and Seoul is unt
 All must match before going on:
 - exact row count per table, and accounts per sign-in type
 - functions: definition, owner and who may run them; access rules; triggers; table permissions; default privileges
-- photos: number, size, path and **owner** per file. Uploading with a server key can lose the owner, and rules may use it
+- photos: number, path, size, type and content. 348 photos: 2 of the 350 files are expected to be empty folder markers from
+  the dashboard, which are skipped. The storage **owner is not kept**: no rule or function of ours uses it
 - Supabase security advisor: no new warnings
 - `net` is not in the exposed schemas, and `anon` / `authenticated` cannot read its tables (see `push-sender.md`)
 
@@ -98,35 +126,41 @@ All must match before going on:
 | Where | What |
 |---|---|
 | Supabase Mumbai, Authentication | email confirmation and password rules as in Seoul, Site URL, redirect addresses (website, local, preview, app scheme) |
-| Supabase Mumbai, email | Zoho sender details, `docs/email-templates/confirm-sign-up.html` and any other changed text, rate limits |
+| Supabase Mumbai, email | Resend sender details (`smtp.resend.com`, port 465, user `resend`, its own sending-only key; Zoho is only the inbox), `docs/email-templates/confirm-sign-up.html` and any other changed text, rate limits |
 | Google Cloud | **add** `https://<new-ref>.supabase.co/auth/v1/callback`; keep the old one until Seoul is retired |
 | Supabase Mumbai, Google provider | the existing client id and secret. If the secret can no longer be viewed, create a second one in Google |
 | Supabase Mumbai, functions | deploy both with JWT verification off; type the secrets listed in `push-sender.md` |
 | Supabase Mumbai, Vault | `send_push_url` with the new address, `send_push_secret` with a new value |
 | Vercel, **Preview** only | new `NEXT_PUBLIC_SUPABASE_URL` and public key |
-| This PC, mobile app | the same two values (the web copy on this PC has no Supabase settings today) |
+| This PC, mobile app and web copy | the same two values; for a test they can be set for one run of the dev server |
 | Buddy chat backend | the same two values |
 
 Unchanged: Mapbox, domain, email mailboxes, Expo project, Play account.
 
 ### 7. Test on Mumbai before anyone is switched
 Use the web preview and the mobile dev app with a test account:
-- log in with an **old password**, with Google, and as a new sign-up with its email; reset a password
+- log in with an **old password**, with Google (mobile app only), and as a new sign-up with its email. The button in that
+  email opens the live site, so for the test open the same link on the test copy. Neither app has a password reset yet
 - Discover, Explore, a journey with photos, Saved, Profile
 - create a private draft with a photo, edit it, delete it
-- buddy request, chat, report
+- buddy request, report (Buddy AI chat is not in the first release)
 - one test push to the owner's phone (push on for the test, then off again)
 - page times compared with Seoul
 
 ### 8. Switch (LIVE; quiet time, about 30 to 60 minutes)
 1. Ask the testers not to use the app. Turn push off in Seoul.
-2. Compare Seoul with the backup. If anything changed, repeat steps 2, 4 and 5 for a fresh copy.
+2. Compare Seoul with the backup. A login alone already changes it, so expect to make a fresh copy: `backup` and
+   `photos-save` into a **new** folder first, then `empty` with the first folder, then `copy`, `photos-copy` and both compares
+   with the new folder. Test photos that
+   `photos-compare` reports as not in the backup are deleted by hand in the dashboard. Settings, functions and Vault stay.
 3. Put the new values in Vercel **Production** and in the Expo build settings.
-4. Merge `develop` into `main`: **this is the production deploy and the switch**.
-5. Check the live site, then turn push and the two scheduled jobs on in Mumbai.
-6. Pause Seoul once the checks pass, so an old app build cannot save data there. It can be restored for up to 1 year.
+4. Run `mark-live` for both backup folders, then merge `develop` into `main`: **this is the production deploy and the switch**.
+5. Check the live site, then create the two scheduled jobs in Mumbai (`push-sender.md`) and turn push on.
+6. Run `compare` and `photos-compare` on Seoul once more, with the **new** folder: anything saved there during the switch shows up here.
+7. Pause Seoul once the checks pass, so an old app build cannot save data there. It can be restored for up to 1 year.
 
 ### 9. Afterwards
+- Copied photos count as new for 7 days, so the unused photo cleanup lists them only after that.
 - Cleanup in Mumbai: show the current list, get a final yes, delete (LIVE).
 - Android build with the new address (separate approval). Older builds stop working and must be replaced.
 - Update the project address in the runbooks and in the broadcast and preflight notes.
@@ -158,7 +192,7 @@ tables cleanly.
 
 Who: Lead and `backend-dev` (scripts), then `tester` and `reviewer` before step 4.
 
-Separate approvals: creating the project; copying into it; each settings change made by Claude; push of the web branch
+Separate approvals: creating the project; copying into it; `empty` and the second copy on switch day; each settings change made by Claude; push of the web branch
 and its merge; the production deploy; pausing Seoul; the cleanup; the Android build; deleting Seoul.
 
 ## Sources (read 2026-12-31)
