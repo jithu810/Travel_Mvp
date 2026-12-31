@@ -291,11 +291,11 @@ try {
   for (const foreign of [[1], [50], [51], [100], [1, 100], [50, 51], [25, 75], [10, 60]]) {
     const r = await splitRun([batchOf(1, 100, foreign)]);
     const good = range(1, 100).filter(n => !foreign.includes(n));
-    eq([r.ids('ticketed'), r.ids('retry')], [good, foreign], `100 with foreign ${foreign}`);
+    eq([r.ids('ticketed'), r.ids('drop'), r.ids('retry')], [good, foreign, []], `100 with foreign ${foreign}: only those phones are dropped`);
     eq([...r.accepted].sort((a, b) => a - b), good, 'all others sent exactly once');
-    ok(r.results.filter(x => x.outcome === 'retry').every(x => x.code === 'unauthorized'));
+    ok(r.results.filter(x => x.outcome === 'drop').every(x => x.code === 'unauthorized'));
     ok(r.calls.length > 1 && r.calls.length <= 41, `${r.calls.length} calls`);
-    eq([r.summary.stop, r.summary.ticketed, r.summary.retried, r.state.sleeps], ['done', good.length, foreign.length, Array(r.calls.length - 1).fill(500)], 'paced');
+    eq([r.summary.stop, r.summary.ticketed, r.summary.dropped, r.state.sleeps], ['done', good.length, foreign.length, Array(r.calls.length - 1).fill(500)], 'paced');
     ok(r.events.every((e, i) => e !== 'accepted' || r.events[i + 1] === 'finish'), 'an accepted part is finished before anything else is sent');
     ok(r.state.finishes.every(x => x.p_claim === 'claim-1' && x.p_hold === null));
     console.log(`   foreign at ${foreign}: ${r.calls.length} calls`);
@@ -305,6 +305,23 @@ try {
     const all = range(1, total).map(foreignItem);
     const r = await splitRun(range(0, batches - 1).map(i => all.slice(i * 100, (i + 1) * 100)));
     eq([r.calls.length, r.accepted.length, r.ids('ticketed').length, r.ids('retry').length, r.summary.stop], [expectedCalls, 0, 0, total, 'done'], `all refused, ${total}`);
+  }
+  // A refused phone is dropped only on proof from its own batch that our access token works.
+  {
+    let r = await splitRun([batchOf(1, 4), [foreignItem(5)], batchOf(6, 9)]);
+    eq([r.ids('retry'), r.ids('drop'), r.summary.dropped], [[5], [], 0], 'alone in its batch: kept, whatever other batches did');
+    r = await splitRun([batchOf(1, 4), batchOf(5, 8, [5, 6, 7, 8])]);
+    eq([r.ids('retry'), r.ids('drop')], [[5, 6, 7, 8], []], 'a whole batch refused after an accepted one (access token revoked): all kept');
+    // Accepted trade-off: the access token is revoked after one part of a refused batch was accepted.
+    const refusal = { status: 401, body: {} };
+    r = await splitRun([batchOf(1, 4, [1])], { hook: (_b, n) => (n > 2 ? refusal : null) });
+    eq([r.ids('ticketed'), r.ids('drop'), r.ids('retry')], [[3, 4], [1, 2], []], 'access token revoked inside a batch: phones refused after that are dropped too');
+    // Calls: 0 all, 1 1-2 (refused), 2 3-4, 3 1 (refused), 4 2.
+    r = await splitRun([batchOf(1, 4, [1])], { hook: (body, n) => (n === 2 || n === 4
+      ? { body: { data: body.map(() => ({ status: 'error', details: { error: 'MessageTooBig' } })) } } : null) });
+    eq([r.ids('retry'), r.ids('drop'), r.ids('failed')], [[1], [], [2, 3, 4]], 'no ticket for anyone: kept');
+    r = await splitRun([batchOf(1, 4, [1])], { hook: (_b, n) => (n === 4 ? { status: 500 } : null) });
+    eq([r.ids('ticketed'), r.ids('retry'), r.ids('drop'), r.summary.stop], [[3, 4], [1, 2], [], 'expo_unavailable'], 'a fault later in the batch: kept');
   }
   // At most 40 extra calls per run over several batches; later refused batches are not split.
   {
@@ -342,11 +359,11 @@ try {
   {
     let r = await splitRun([batchOf(1, 100, [1])], { hook: (body, n) => (n === 2
       ? { body: { data: body.map(m => (idOf(m) === 60 ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: ticketId() })) } } : null) });
-    eq([r.ids('drop'), r.ids('retry'), r.ids('ticketed').length, r.summary.stop], [[60], [1], 98, 'done'], 'DeviceNotRegistered inside a part');
+    eq([r.ids('drop'), r.ids('retry'), r.ids('ticketed').length, r.summary.stop], [[1, 60], [], 98, 'done'], 'DeviceNotRegistered inside a part');
     r = await splitRun([batchOf(1, 100, [1])], { hook: (body, n) => (n === 2
       ? { status: 400, body: { errors: [{ code: 'PUSH_TOO_MANY_EXPERIENCE_IDS', details: { [env.EXPO_PROJECT_NAME]: body.filter(m => idOf(m) !== 60).map(m => m.to),
         '@other/app': body.filter(m => idOf(m) === 60).map(m => m.to) } }] } } : null) });
-    eq([r.ids('drop'), r.ids('release'), r.ids('retry'), r.summary.stop], [[60], range(51, 100).filter(n => n !== 60), [1], 'done'], 'mixed projects inside a part');
+    eq([r.ids('drop'), r.ids('release'), r.ids('retry'), r.summary.stop], [[1, 60], range(51, 100).filter(n => n !== 60), [], 'done'], 'mixed projects inside a part');
     eq(r.ids('ticketed'), range(2, 50), 'the other parts still go');
   }
   // Time budget: 10 s per call, so calls start at 0, 10.5, 21, 31.5 and 42 s only.
@@ -355,9 +372,19 @@ try {
     eq([r.calls.length, r.summary.stop, r.results.length], [5, 'time', 100], 'no extra call after 45 s');
     eq([r.ids('ticketed'), r.ids('retry')], [range(26, 100), range(1, 25)], 'answered parts stay, the rest retry');
   }
+  // Slowest round: the last extra call starts just before 45 s and takes 15 s, and both finishes need every try of 10 s.
+  {
+    let sender, calls = 0, tries = 0;
+    const r = await splitRun([batchOf(1, 100, [100])], {
+      onCall: f => { sender = f; f.state.advance(++calls === 1 ? 44400 : 15000); },
+      failFinish: () => { sender.state.advance(10000); return ++tries % 3 !== 0; },
+    });
+    eq([r.calls.length, tries, r.results.length], [2, 6, 100], 'slowest round: one extra call, everything recorded');
+    ok(r.summary.ms > 120000 && r.summary.ms < 125000, `slowest round ends in time: ${r.summary.ms} ms`);
+  }
   // Finish failures on one part: retried without re-sending; if it never works, nothing more is sent.
   {
-    let r = await splitRun([batchOf(1, 100, [1])], { failFinish: n => n <= 3 });
+    let r = await splitRun([batchOf(1, 100, [1])], { failFinish: n => n <= 2 });
     eq([r.summary.stop, r.accepted.length, r.results.length], ['done', 99, 100], 'finish of a part retried');
     r = await splitRun([batchOf(1, 100, [1])], { failFinish: () => true });
     eq([r.summary.stop, r.summary.error, r.results.length], ['error', 'Error', 0]);
@@ -433,14 +460,14 @@ try {
       } else eq(summary.sent, 2, 'not stale yet');
     }
 
-    for (const [failures, attempts, stop] of [[1, 2, 'done'], [3, 4, 'done'], [4, 4, 'error'], [99, 4, 'error']]) {
+    for (const [failures, attempts, stop] of [[1, 2, 'done'], [2, 3, 'done'], [3, 3, 'error'], [99, 3, 'error']]) {
       const g = fake({ batches: [[item(1)]], finishFailures: failures });
       requests.length = 0;
       summary = await run(g.deps);
       eq([g.state.rpcCalls.filter(c => c.name === 'push_finish_batch').length, summary.stop, requests.length], [attempts, stop, 1], `finish fails ${failures} times: never re-sends`);
       if (stop === 'error') eq(summary.error, 'Error', 'error name only');
     }
-    const g = fake({ receipts: receiptItems, finishFailures: 3 });
+    const g = fake({ receipts: receiptItems, finishFailures: 2 });
     handler = receiptsWith({ status: 'ok' });
     eq([(await run(g.deps)).stop, g.state.receiptFinishes.length], ['done', 1], 'receipt finish is retried too');
     const bad = fake();
@@ -600,19 +627,17 @@ try {
         accepted.push(...body.map(m => m.to));
         return okSend(path, body);
       };
-      const rows = () => q(`select o.status, o.code, o.attempts::int from private.push_outbox o join private.push_devices d on d.id=o.device_id where d.token like '%-003]'`);
-      for (const [attempt, status] of [[1, 'pending'], [2, 'pending'], [3, 'failed']]) {
-        requests.length = 0;
-        const summary = await run(deps());
-        eq([summary.stop, await rows()], ['done', [{ status, code: 'unauthorized', attempts: attempt }]], `foreign row, attempt ${attempt}`);
-        if (attempt > 1) eq(requests.filter(r => r.path === '/push/send').map(r => r.body.length), [1], 'later only the foreign row is retried');
-        await q("update private.push_outbox set due_at = clock_timestamp() - interval '1 second' where status='pending'");
-      }
+      const [{ id: foreignId }] = await q("select id from private.push_devices where token like '%-003]'");
+      const summary = await run(deps());
+      eq([summary.stop, await q('select status, code, attempts::int from private.push_outbox where device_id = $1', [foreignId])],
+        ['done', [{ status: 'failed', code: 'unauthorized', attempts: 1 }]], 'foreign row: not tried again');
+      eq(await q("select id from private.push_devices where token like '%-003]' or token like '%-120]'"), [], 'both foreign phones are gone');
+      await q("update private.push_outbox set due_at = clock_timestamp() - interval '1 second' where status='pending'");
       requests.length = 0;
-      eq([(await run(deps())).sent, requests.filter(r => r.path === '/push/send').length], [0, 0], 'stops after 3 attempts');
+      eq([(await run(deps())).sent, requests.filter(r => r.path === '/push/send').length], [0, 0], 'nothing left to send');
       eq([accepted.length, new Set(accepted).size], [248, 248], 'everyone else exactly once');
       eq(await q('select status, count(*)::int n from private.push_outbox group by status order by status'), [{ status: 'failed', n: 2 }, { status: 'ticketed', n: 248 }]);
-      eq((await q('select count(*)::int n from private.push_devices'))[0].n, 249, 'only the other-project token is dropped');
+      eq((await q('select count(*)::int n from private.push_devices'))[0].n, 248, 'only the refused and the other-project phone are dropped');
     } finally {
       await db.close();
     }
