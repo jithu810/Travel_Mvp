@@ -1,6 +1,7 @@
 import { NextResponse,type NextRequest } from 'next/server';
 import { isAllowedRequestOrigin } from '@/lib/request-origin';
 import { createClient } from '@/lib/supabase/server';
+import { refreshPublicJourneys } from '@/lib/public-cache';
 import { validateProfile } from '@/lib/profile/validation';
 export async function PATCH(request:NextRequest) {
   if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error:'Invalid request origin.' },{ status:403 });
@@ -22,6 +23,7 @@ export async function PATCH(request:NextRequest) {
     const { data,error }=await client.from('profiles').update({ display_name:input.display_name.trim(),username:input.username.toLowerCase(),bio:input.bio.trim(),avatar_path:input.avatar_path }).eq('id',user.id).select('username').maybeSingle();
     if (error) return NextResponse.json({ error:error.code==='23505' ? 'That username is already taken.' : 'Profile could not be saved. Please try again.' },{ status:error.code==='23505' ? 409 : 503 });
     if (!data) return NextResponse.json({ error:'Profile is missing. Check the database migration.' },{ status:503 });
+    refreshPublicJourneys();
     return NextResponse.json({ username:data.username },{ headers:{ 'Cache-Control':'private, no-store' } });
   } catch { return NextResponse.json({ error:'Profile could not be saved. Please try again.' },{ status:503 }); }
 }
