@@ -10,7 +10,7 @@ Status (2026-12-31): **steps 1 to 6 done in Mumbai except the Vercel values, ste
 | 6 Settings | done: functions, secrets, Vault, addresses, Google, Resend sender, sign-up email. Open: Vercel |
 | 7 Tests passed | web pages and photos, old password, new sign-up with email, Google in the mobile app, message list in the app; push accepted by Expo |
 | 7 Tests open | private draft with a photo, buddy request, report, page times, push shown on a phone (needs the new Android build) |
-| 8 Preparation open | web branch `icn1` to `bom1` and the cache key |
+| 8 Preparation | `icn1` to `bom1` is on `feature/mumbai-region`: **merge it only on switch day**. The cache key is done. Open: a review of the last script fixes |
 
 Every step marked **LIVE** needs its own approval naming the project. Passwords, keys and tokens are typed by the owner
 into the dashboards or into the script's own window. They never go into chat, the repo or a ticket.
@@ -61,9 +61,10 @@ Free plan: 1 of 2 active projects used. Mumbai could be selected in the New proj
 
 ### 0. Before starting
 - Web speed work (P96) is merged and live, and measured, so that two changes are not mixed.
-- Web change on its own branch: `vercel.json` region `icn1` to `bom1`, and the Supabase address added to the key of the
-  shared cache in `src/lib/public-cache.ts`. Vercel can keep that cache across deployments; without this the new site
-  could show journeys and photo links from Seoul for up to 30 minutes.
+- Web change on its own branch (`feature/mumbai-region`): `vercel.json` region `icn1` to `bom1`. Do not merge it before
+  switch day: anything in `develop` can go live with the next deploy, and the server would then be far from the database.
+- Done: the Supabase address is part of the shared cache key in `src/lib/public-cache.ts`, so the new site cannot show
+  journeys or photo links from Seoul.
 - Done 2026-12-31: the live `registration-email-check` (`index.js` and `handler.ts`) matches `backend/email-registration/`
   in the mobile repo. It needs one secret of our own, `EMAIL_LOOKUP_HASH_SECRET` (a new random value is fine).
 - The Buddy chat backend uses the Supabase address and public key too (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`); it is in the settings list.
@@ -153,7 +154,7 @@ Use the web preview and the mobile dev app with a test account:
    `photos-save` into a **new** folder first, then `empty` with the first folder, then `copy`, `photos-copy` and both compares
    with the new folder. Test photos that
    `photos-compare` reports as not in the backup are deleted by hand in the dashboard. Settings, functions and Vault stay.
-3. Put the new values in Vercel **Production** and in the Expo build settings.
+3. Put the new values in Vercel **Production** and in the Expo build settings. Merge `feature/mumbai-region` into `develop`.
 4. Run `mark-live` for both backup folders, then merge `develop` into `main`: **this is the production deploy and the switch**.
 5. Check the live site, then create the two scheduled jobs in Mumbai (`push-sender.md`) and turn push on.
 6. Run `compare` and `photos-compare` on Seoul once more, with the **new** folder: anything saved there during the switch shows up here.
