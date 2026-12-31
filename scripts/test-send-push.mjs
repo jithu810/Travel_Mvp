@@ -550,6 +550,20 @@ try {
     }
   }
 
+  // data.url is the link only for a journey; a claim without a link field (old database) still works.
+  {
+    const journey = '/journey/b1000000-0000-4000-8000-00000000000a';
+    const url = over => buildMessage(item(1, 'announcement', over)).data.url;
+    eq(url({ link: journey }), journey);
+    for (const link of [undefined, null, '', 42, [journey], '/journey', '/journey/', '/journey/abc', '/discover', '/app-update', `${journey}/`,
+      `${journey}\n`, `${journey}?a=1`, `x${journey}`, `https://example.test${journey}`, `//example.test${journey}`,
+      journey.toUpperCase(), '/journey/B1000000-0000-4000-8000-00000000000A', journey.replace('b1', 'g1')])
+      eq(url({ link }), '/notifications', `link ${JSON.stringify(link)}`);
+    const withLink = buildMessage(item(1, 'announcement', { link: journey }));
+    eq({ ...withLink, data: { ...withLink.data, url: '/notifications' } }, buildMessage(item(1, 'announcement')), 'nothing else changes');
+    eq(Object.keys(withLink.data), ['v', 'type', 'notificationId', 'url']);
+  }
+
   // (a) and (g) against the real functions in PGlite.
   {
     const db = await offlineDb();
@@ -687,7 +701,7 @@ try {
   const db = await offlineDb();
   try {
     const name = (await readdir(migrationDirectory)).find(n => /^\d{14}_push_sender_v1\.sql$/.test(n));
-    await migrations(db, n => n <= name);
+    await migrations(db, n => n <= name || n.endsWith('_personal_announcements_v1.sql'));
     const q = async (text, args = []) => (await db.query(text, args)).rows;
     const uid = n => `a1000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     await db.exec(`insert into auth.users(id) select ('a1000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid from generate_series(1,250) i`);
@@ -696,7 +710,9 @@ try {
     await q(`update public.profiles set display_name = '${S.name} ' || right(id::text, 3)`);
     await q('insert into private.announcement_test_recipient(user_id) values ($1)', [uid(1)]);
     await q('update private.push_settings set enabled=true');
-    for (const audience of ['test', 'all']) await q(`select private.send_announcement('e2e-1','${S.title}','${S.body}',null,$1,false)`, [audience]);
+    const journey = 'b1000000-0000-4000-8000-00000000000a';
+    await q(`insert into public.journeys(id,user_id,title,status,published_at) values ($1,$2,'Synthetic trip','published',now())`, [journey, uid(1)]);
+    for (const audience of ['test', 'all']) await q(`select private.send_announcement('e2e-1','${S.title} {name}','${S.body}',$2,$1,false)`, [audience, `/journey/${journey}`]);
     await q(`delete from private.push_outbox o using private.app_notifications a, private.announcements s
       where o.notification_id=a.id and a.announcement_id=s.id and s.audience='test'`);
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid(2)]);
@@ -744,6 +760,9 @@ try {
     ok(summaries.every(s => s.sent > 0), `both runs sent: ${summaries.map(s => s.sent)}`);
     eq(summaries[0].sent + summaries[1].sent, 251);
     eq(delivered.length, 251);
+    const news = delivered.filter(m => m.data.type === 'announcement');
+    ok(news.every(m => m.data.url === `/journey/${journey}`), 'journey link in every announcement');
+    ok(news.every(m => m.title === `${S.title} ${S.name} ${m.to.slice(-4, -1)}`), 'each phone gets its own name');
     eq(new Set(delivered.map(m => `${m.tag} ${m.to}`)).size, 251, 'nothing sent twice');
     eq(delivered.filter(m => m.data.type === 'buddy_request').map(m => m.body), [`${S.name} 002 wants to be your travel buddy.`]);
     eq(await q('select status, count(*)::int n from private.push_outbox group by status'), [{ status: 'ticketed', n: 251 }]);

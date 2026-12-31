@@ -82,8 +82,9 @@ Rules:
 - **Key:** 3 to 64 characters, lower-case letters, digits and `-`. It names this message; use a new one for each.
 - **Title:** 1 to 80 characters. **Body:** 1 to 500; new lines allowed, no tabs or other control characters.
 - **Link:** `null`, or a path inside the app such as `/discover` (at most 120 characters, no web addresses).
-  `/app-update` is reserved: the app will open its store page for it.
-- Everyone who receives it can read the text. Do not put personal data in it.
+  `/app-update` is reserved: the app will open its store page for it. `/journey/<id>` is checked (section 9).
+- Everyone who receives it can read the text. Do not type personal data into it. Use `{name}` for the reader's own
+  name (section 9).
 
 The result has `recipients`, `alreadySent` and `testSent`.
 
@@ -190,6 +191,89 @@ commit;
 ```
 
 The project's migration history still lists the migration afterwards; record the back-out there too.
+
+## 9. Names and journey links
+
+Needs the `*_personal_announcements_v1` migration (the version in its file name is provisional). It replaces
+`private.send_announcement` and `public.push_claim_batch`; signatures, owners and grants stay the same.
+
+### `{name}`
+
+```text
+Title: Hi {name}, it's weekend time!
+```
+
+- `{name}` may appear any number of times in the title and body. Any other `{` or `}` is refused
+  (`Only the {name} placeholder is allowed`), so `{Name}` or `{nme}` never goes out.
+- Each person gets: their display name; else their username, unless it is an automatic one (`traveler_` followed by
+  digits, or by the 21 characters given at sign-up); else `there`.
+- Display names are cleaned first: control characters and line breaks become spaces, invisible and direction marks
+  are removed (joiners used by Indic scripts and emoji stay), spaces are collapsed. A name that looks blank counts as
+  no name. At most 30 characters are used.
+- Limits are checked as if every name had 30 characters: title 80, body 500 (`Title too long with a name`,
+  `Body too long with a name`). Each `{name}` therefore costs 30 characters.
+- The name is filled in when the announcement is sent. A later profile change does not alter messages already sent.
+- `private.announcements` keeps the text with `{name}`, so the key rules work as before: the test and the full send
+  must use exactly the same text.
+
+### Dry run
+
+The result also has `preview`: the title and body for three made-up people (a display name, a username, no name). With
+`{name}` it also has `nameCounts`: how many recipients get each of the three. It never contains real names or ids.
+
+### Journey link
+
+A link starting with `/journey/` must be `/journey/<id>` in lower case (`Invalid journey link`), and that journey must
+be published (`Journey not found or not published`). This is checked in the dry run and again in each send. A journey
+unpublished or deleted later is not noticed: the link then leads to a missing page, so withdraw the announcement
+(section 6). The phone notification carries the link once the matching sender function is deployed
+([push-sender.md](push-sender.md)).
+
+Dry run (**READ ONLY**), with the id of a published journey:
+
+```sql
+select private.send_announcement('<send_key>', 'Hi {name}, it''s weekend time!', 'Here is a trip for your weekend.', '/journey/<journey_id>', 'test');
+```
+
+### Applying
+
+Needs app notifications and the push sender to be installed. Before (**READ ONLY**), both must be true:
+
+```sql
+select md5(replace((select prosrc from pg_proc where oid = 'private.send_announcement(text,text,text,text,text,boolean)'::regprocedure), chr(13), ''))
+    = '6aa60f7af40fa6c8117ebc856196455f' as send_expected,
+  md5(replace((select prosrc from pg_proc where oid = 'public.push_claim_batch(integer)'::regprocedure), chr(13), ''))
+    = '7d13d3ca6b65a9536de88b30ee39c077' as claim_expected;
+```
+
+Run the whole migration file with the Supabase migration tool (**CHANGES LIVE DATA**), then rename the local file to
+the version the project records. It is one transaction: it refuses to run if either function differs, so a second run
+is refused too.
+
+After (**READ ONLY**). Expected: `names_on` and `link_on` true, `users_can_broadcast` false, `sender_can_claim` true.
+
+```sql
+select
+  (select position('{name}' in prosrc) > 0 from pg_proc where oid = 'private.send_announcement(text,text,text,text,text,boolean)'::regprocedure) as names_on,
+  (select position('v_link' in prosrc) > 0 from pg_proc where oid = 'public.push_claim_batch(integer)'::regprocedure) as link_on,
+  has_function_privilege('authenticated', 'private.send_announcement(text,text,text,text,text,boolean)', 'execute')
+    or has_function_privilege('anon', 'private.send_announcement(text,text,text,text,text,boolean)', 'execute') as users_can_broadcast,
+  has_function_privilege('service_role', 'public.push_claim_batch(integer)', 'execute') as sender_can_claim;
+```
+
+Deploy `send-push` as in step 3 of [push-sender.md](push-sender.md), before or after the migration.
+
+### Rollback
+
+Restore the two previous definitions (**CHANGES LIVE DATA**). In one transaction with `set local lock_timeout = '3s'`,
+run `private.send_announcement` as written in `*_app_notifications_v1.sql` and `public.push_claim_batch` as written in
+`*_push_sender_v1.sql`, each with `create function` changed to `create or replace function`. Run only those two
+statements, not the files. Messages already sent keep their names. After the rollback `{name}` is not replaced and
+would be sent as typed. The sender function can stay: without a link it opens `/notifications`.
+
+To back out the push sender too, run this rollback **first**. After applying `*_push_sender_v1.sql` again, apply the
+personal announcements migration again as well: otherwise pushes lose the journey link. If the push sender was backed
+out first, restore `private.send_announcement` as above before applying the migration again, or it refuses to run.
 
 ## Local tests
 

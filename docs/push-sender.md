@@ -229,8 +229,9 @@ The function writes one log line per run: counts, duration and a `stop` reason (
 
 ## Rollback
 
-Full back-out order: **disable, unschedule, this rollback, then** the app notifications rollback (section 8 of
-[app-notifications.md](app-notifications.md)). PostgreSQL does not stop the wrong order: buddy requests would still
+Full back-out order: **the personal announcements rollback (section 9 of [app-notifications.md](app-notifications.md))
+if it is applied, disable, unschedule, this rollback, then** the app notifications rollback (section 8 of the same
+runbook). PostgreSQL does not stop the wrong order: buddy requests would still
 work, but each one would log a warning while sending is enabled. The block in point 3 also works after the app
 notifications rollback.
 
@@ -303,8 +304,13 @@ uses them. Record the back-out in the migration history.
 
 - **A channel missing on the phone means the message is not shown.** Create both channels before registering the
   token, at every start. Never rename the ids.
-- Any tap, including an unknown `type` or `v`, opens `/notifications`. An announcement's own link is followed from
-  the list, so it is not in the payload.
+- `data.url` is `/notifications`, except for an announcement whose link is exactly `/journey/<lower-case uuid>`:
+  then it is that link. No other link is put in the payload; it is followed from the list.
+- An app version that follows `data.url` must accept only those two shapes and open `/notifications` for anything
+  else, including an unknown `type` or `v`. Older app versions ignore `data.url`: every tap opens `/notifications`.
+- The journey link needs `personal_announcements_v1` ([app-notifications.md](app-notifications.md) section 9) and
+  this function version. They can be deployed in either order; until both are, `data.url` is `/notifications`.
+- An announcement with `{name}` arrives already filled in with the recipient's own name.
 - Tokens must come from the one Expo project in `EXPO_PROJECT_NAME`. Dropped tokens return through registration at
   each start.
 - A phone that is offline for more than 24 hours gets no push; the in-app list still has the item.

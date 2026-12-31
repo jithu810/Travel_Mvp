@@ -1,6 +1,7 @@
 // LOCAL ONLY: in-memory PGlite (scripts/lib/offline-db.mjs) with synthetic people. No hosted DSNs, credentials or environment files.
 // Covers 20261231032722_app_notifications_v1 (guard, untouched baseline, catalog/ACL, welcome, inbox, mark read, devices,
 // announcements, deletion) and executes every SQL block of docs/app-notifications.md, including the rollback.
+// Also covers personal_announcements_v1 ({name}, preview, journey links) with section 9 of the same runbook.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { offlineDb, migrations, migrationDirectory } from './lib/offline-db.mjs';
@@ -428,8 +429,8 @@ try {
     await fresh.exec(`insert into auth.users(id) values ('${uid(30)}'), ('${uid(31)}'); update public.profiles set username='syn_owner' where id='${uid(30)}';`);
     const untouched = await catalog(fresh);
     const sections = new Map(runbook.split(/^## /m).slice(1).map(s => [/^(\d+)\./.exec(s)?.[1],
-      [...s.matchAll(/```sql\r?\n([\s\S]*?)```/g)].map(m => m[1].replaceAll('<username>', 'Syn_Owner').replaceAll('<send_key>', 'runbook-1'))]).filter(([k]) => k));
-    eq([...sections].map(([k, blocks]) => `${k}:${blocks.length}`), ['1:2', '2:1', '3:1', '4:1', '5:3', '6:1', '7:2', '8:1'], 'every runbook block is covered');
+      [...s.matchAll(/```sql\r?\n([\s\S]*?)```/g)].map(m => m[1].replaceAll('<username>', 'Syn_Owner').replaceAll('<send_key>', 'runbook-1').replaceAll('<journey_id>', uid(61)))]).filter(([k]) => k));
+    eq([...sections].map(([k, blocks]) => `${k}:${blocks.length}`), ['1:2', '2:1', '3:1', '4:1', '5:3', '6:1', '7:2', '8:1', '9:3'], 'every runbook block is covered'); // section 9 runs in part 14
     ok([...sections.values()].flat().every(b => !/<\w+>/.test(b)), 'every placeholder is known');
     const block = (section, i = 0) => run(sections.get(section)[i]);
     eq(await block('1'), [{ connection_uid: true, app_notifications: false, push_devices: false, push_role: false, list_rpc: false }]);
@@ -454,6 +455,216 @@ try {
     await fresh.exec(`insert into auth.users(id) values ('${uid(35)}')`); eq(await welcomes(), 1, 'works after re-apply');
   } finally {
     await fresh.close();
+  }
+  // 13. personal_announcements_v1: {name}, preview, journey links.
+  const personalName = (await readdir(migrationDirectory)).find(n => /^\d{14}_personal_announcements_v1\.sql$/.test(n));
+  const pushName = (await readdir(migrationDirectory)).find(n => /^\d{14}_push_sender_v1\.sql$/.test(n));
+  ok(personalName && personalName > pushName, 'ordered after the push sender');
+  const personalSql = await readFile(new URL(personalName, migrationDirectory), 'utf8');
+  const personal = await offlineDb();
+  try {
+    const pq = async (text, args = []) => (await personal.query(text, args)).rows;
+    await migrations(personal, n => n < pushName);
+    await personal.exec(supabaseDefaults);
+    const refused = async (message, label) => {
+      const start = await catalog(personal);
+      await assert.rejects(personal.exec(personalSql), e => { assert.equal(e.message, message, label); return true; });
+      await personal.exec('rollback');
+      eq(await catalog(personal), start, `${label}: nothing changed`);
+    };
+    await refused('personal announcements prerequisites are missing', 'without the push sender');
+    await migrations(personal, n => n === pushName);
+    const definition = async signature => (await pq('select pg_get_functiondef($1::regprocedure) d', [signature]))[0].d;
+    const SEND = 'private.send_announcement(text,text,text,text,text,boolean)';
+    const CLAIM = 'public.push_claim_batch(integer)';
+    const originals = [await definition(SEND), await definition(CLAIM)];
+    const differs = 'announcement functions differ from reviewed baseline';
+    for (const [i, signature] of [SEND, CLAIM].entries()) {
+      const changed = originals[i].replace(/(\r?\n)begin(\r?\n)/, '$1begin$2  -- changed$2');
+      ok(changed !== originals[i]);
+      await personal.exec(changed);
+      await refused(differs, `${signature} changed`);
+      // A definition stored with Windows line ends is still the expected version.
+      await personal.exec(originals[i].replace(/\r?\n/g, '\r\n'));
+    }
+    const snapshot = await catalog(personal);
+    await personal.exec(personalSql); checks++;
+    await refused(differs, 'second run');
+    // Only the two bodies change: same owners, ACL, definer, volatility and settings; nothing else added.
+    const bare = lines => lines.map(l => l.replace(/^(function .*) [0-9a-f]{32}$/, '$1')).sort();
+    const installed = await catalog(personal);
+    eq(bare(installed), bare(snapshot), 'owner and ACL unchanged, no new objects');
+    eq(installed.filter(l => !snapshot.includes(l)).length, 2, 'two bodies replaced');
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      await personal.exec(`set role ${role}`);
+      await reject(pq(`select private.send_announcement('abc','{name}','b',null,'all',false)`), '42501', undefined, `${role} cannot broadcast`);
+      await personal.exec('reset role');
+    }
+
+    const chars = (...points) => String.fromCodePoint(...points);
+    const flag = chars(0x1F1EE, 0x1F1F3);
+    const couple = chars(0x1F468, 0x200D, 0x1F469);
+    const hindi = chars(0x915, 0x94D, 0x200D, 0x937);
+    const matra = chars(0x928, 0x93F);
+    const malayalam = chars(0xD05, 0xD28, 0xD41);
+    const subdivision = chars(0x1F3F4, 0xE0067, 0xE0062, 0xE0073, 0xE0063, 0xE0074, 0xE007F);
+    const family = chars(0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467);
+    const literal = 'A {name} \\ \\1 \\& $1 $& .*';
+    // [display name, username (undefined keeps the automatic one from sign-up), expected name, kind]
+    const cases = [
+      ['Asha Synthetic', 'syn_asha', 'Asha Synthetic', 'displayName'],
+      [null, 'syn_user', 'syn_user', 'username'],
+      ['   ', undefined, 'there', 'noName'],
+      [null, 'traveler_1043', 'there', 'noName'],
+      [null, 'Traveler_2', 'there', 'noName'],
+      [null, 'traveler_joe', 'traveler_joe', 'username'],
+      [null, null, 'there', 'noName'],
+      [`${malayalam} ${hindi}`, 'syn_indic', `${malayalam} ${hindi}`, 'displayName'],
+      [`${family} ${subdivision}`, 'syn_emoji', `${family} ${subdivision}`, 'displayName'],
+      [`${chars(0x202E)}ab${chars(0x200B)}c${chars(0x2066)}d${chars(0xFEFF)}`, 'syn_bidi', 'abcd', 'displayName'],
+      [`  a\n\tb${chars(0x2028)}c${chars(0x2029, 0x85, 0xA0, 0x3000)}d  `, 'syn_space', 'a b c d', 'displayName'],
+      [chars(0x2800, 0x3164, 0x200D), 'syn_blank', 'syn_blank', 'username'],
+      [chars(0x202E, 0x200B), undefined, 'there', 'noName'],
+      [literal, 'syn_literal', literal, 'displayName'],
+      ['x'.repeat(80), 'syn_long', 'x'.repeat(30), 'displayName'],
+      [`${'a'.repeat(29)} bcd`, 'syn_word', 'a'.repeat(29), 'displayName'],
+      [`${'a'.repeat(29)}${matra}`, 'syn_matra', `${'a'.repeat(29)}`, 'displayName'],
+      [`${'a'.repeat(28)}${matra}z`, 'syn_matra_in', `${'a'.repeat(28)}${matra}`, 'displayName'],
+      [`${'a'.repeat(29)}${flag}`, 'syn_flag', 'a'.repeat(29), 'displayName'],
+      [`${'a'.repeat(28)}${flag}z`, 'syn_flag_in', `${'a'.repeat(28)}${flag}`, 'displayName'],
+      [`${'a'.repeat(28)}${couple}`, 'syn_couple', 'a'.repeat(28), 'displayName'],
+      [emoji.repeat(40), 'syn_many', emoji.repeat(30), 'displayName'],
+    ];
+    const people = cases.map((_, i) => uid(400 + i));
+    await personal.exec(`insert into auth.users(id) values ${people.map(id => `('${id}')`).join(',')}`);
+    for (const [i, [display, username]] of cases.entries()) {
+      if (username === undefined) await pq('update public.profiles set display_name=$2 where id=$1', [people[i], display]);
+      else await pq('update public.profiles set display_name=$2, username=$3 where id=$1', [people[i], display, username]);
+    }
+    await pq('insert into private.announcement_test_recipient(user_id) values ($1)', [people[0]]);
+    const published = 'b1000000-0000-4000-8000-00000000000a';
+    const draft = 'b1000000-0000-4000-8000-00000000000b';
+    const missing = 'b1000000-0000-4000-8000-00000000000c';
+    await pq(`insert into public.journeys(id,user_id,title,status,published_at) values ($1,$3,'Synthetic trip','published',now()), ($2,$3,'Synthetic draft','draft',null)`,
+      [published, draft, people[0]]);
+
+    const announce = async (o = {}) => {
+      const a = { key: 'hi-1', title: 'Hi {name}!', body: '{name}, it is the weekend. Bye {name}', link: null, audience: 'test', dry: true, ...o };
+      return (await pq('select private.send_announcement($1,$2,$3,$4,$5,$6) r', [a.key, a.title, a.body, a.link, a.audience, a.dry]))[0].r;
+    };
+    const stored = async () => (await pq(`select (select count(*)::int from private.announcements) a,
+      (select count(*)::int from private.app_notifications where kind='announcement') n`))[0];
+
+    // Placeholders and length limits, in the dry run and in the real send.
+    const only = 'Only the {name} placeholder is allowed';
+    const bad = [
+      ...['{Name}', '{nme}', '{', '}', '{}', '{{name}}', '{na{name}me}', '{ name }', 'name}'].flatMap(text => [
+        [{ title: text }, only], [{ body: `ok {name} ${text}` }, only]]),
+      [{ title: `${'x'.repeat(51)}{name}` }, 'Title too long with a name'],
+      [{ title: `${'x'.repeat(21)}{name}{name}` }, 'Title too long with a name'],
+      [{ body: `${'x'.repeat(471)}{name}` }, 'Body too long with a name'],
+      [{ title: `${'x'.repeat(75)}{name}` }, 'Invalid title'],
+    ];
+    for (const [o, message] of bad) for (const dry of [true, false]) await reject(announce({ ...o, dry }), '22023', message, JSON.stringify(o));
+    for (const link of ['/journey/', '/journey/abc', `/journey/${published.toUpperCase()}`, `/journey/${published}/x`,
+      `/journey/${published}\n`, `/journey/${published.replaceAll('-', '')}`])
+      for (const dry of [true, false]) await reject(announce({ link, dry }), '22023', 'Invalid journey link', JSON.stringify(link));
+    for (const link of [`/journey/${draft}`, `/journey/${missing}`])
+      for (const dry of [true, false]) await reject(announce({ link, dry }), '22023', 'Journey not found or not published', link);
+    eq(await stored(), { a: 0, n: 0 }, 'refused input writes nothing');
+    for (const o of [{ title: `${'x'.repeat(50)}{name}` }, { title: `${'x'.repeat(20)}{name}{name}` }, { body: `${'x'.repeat(470)}{name}` },
+      { link: '/journey' }, { link: '/journeys/abc' }, { link: '/discover' }]) eq((await announce(o)).dryRun, true, JSON.stringify(o));
+
+    // Preview: made-up people only.
+    const preview = (title, body) => [['displayName', 'Asha Example'], ['username', 'asha_example'], ['noName', 'there']]
+      .map(([example, who]) => ({ example, title: title.replaceAll('{name}', who), body: body.replaceAll('{name}', who) }));
+    const counted = kind => cases.filter(c => c[3] === kind).length;
+    const link = `/journey/${published}`;
+    const dry = await announce({ link, audience: 'all' });
+    eq(dry, { dryRun: true, audience: 'all', recipients: cases.length, alreadySent: false, testSent: false,
+      preview: preview('Hi {name}!', '{name}, it is the weekend. Bye {name}'),
+      nameCounts: { displayName: counted('displayName'), username: counted('username'), noName: counted('noName') } });
+    ok(!/Synthetic|syn_|a1000000-/.test(JSON.stringify(dry)), 'no real name or id in the dry run');
+    eq((await announce({ link })).nameCounts, { displayName: 1, username: 0, noName: 0 }, 'test audience');
+    eq((await announce({ title: 'Hi', body: '{name}' })).nameCounts.displayName, 1, 'name in the body only');
+    const plain = await announce({ key: 'plain-1', title: 'Hi', body: 'All' });
+    eq(Object.keys(plain).sort(), ['alreadySent', 'audience', 'dryRun', 'preview', 'recipients', 'testSent'], 'no counts without {name}');
+    eq(await stored(), { a: 0, n: 0 }, 'dry runs write nothing');
+
+    // Test first, then everyone; each person gets their own name; the announcement keeps the template.
+    await reject(announce({ link, audience: 'all', dry: false }), '55000', 'Send the test first');
+    eq(await announce({ link, dry: false }), { dryRun: false, audience: 'test', recipients: 1, alreadySent: false, testSent: true });
+    await pq(`update public.journeys set status='draft', published_at=null where id=$1`, [published]);
+    for (const d of [true, false]) await reject(announce({ link, audience: 'all', dry: d }), '22023', 'Journey not found or not published', 'unpublished after the test');
+    eq((await announce({ link, dry: false })).alreadySent, true, 'a repeat of what was sent still answers');
+    await pq(`update public.journeys set status='published', published_at=now() where id=$1`, [published]);
+    eq(await announce({ link, audience: 'all', dry: false }), { dryRun: false, audience: 'all', recipients: cases.length, alreadySent: false, testSent: true });
+    const delivered = await pq(`select n.recipient_id id, n.title, n.body, n.link from private.app_notifications n
+      join private.announcements s on s.id=n.announcement_id where s.send_key='hi-1' and s.audience='all'`);
+    eq(delivered.length, cases.length);
+    for (const [i, [, , who]] of cases.entries()) {
+      const row = delivered.find(r => r.id === people[i]);
+      eq([row.title, row.body, row.link], [`Hi ${who}!`, `${who}, it is the weekend. Bye ${who}`, link], `case ${i}`);
+      ok([...row.title].length <= 80 && [...row.body].length <= 500);
+    }
+    eq(await pq(`select distinct title, body, link from private.announcements where send_key='hi-1'`),
+      [{ title: 'Hi {name}!', body: '{name}, it is the weekend. Bye {name}', link }]);
+    eq((await announce({ link, audience: 'all', dry: false })).alreadySent, true);
+    const again = await announce({ link, audience: 'all' });
+    eq([again.alreadySent, again.preview.length, again.nameCounts], [true, 3, undefined], 'dry run of a sent key');
+    for (const o of [{ title: 'Hi Asha Synthetic!' }, { body: 'Other {name}' }, { link: null }])
+      await reject(announce({ link, ...o }), '22023', 'Send key already used with different content');
+
+    // Real sends at both limits, to a person whose name is cut to the full 30 characters.
+    const longest = cases.findIndex(c => c[0] === 'x'.repeat(80));
+    for (const audience of ['test', 'all'])
+      await announce({ key: 'limit-1', title: `${'t'.repeat(50)}{name}`, body: `${'b'.repeat(470)}{name}`, audience, dry: false });
+    const lengths = await pq(`select n.recipient_id id, char_length(n.title) t, char_length(n.body) b from private.app_notifications n
+      join private.announcements s on s.id=n.announcement_id where s.send_key='limit-1' and s.audience='all'`);
+    eq(lengths.find(r => r.id === people[longest]), { id: people[longest], t: 80, b: 500 }, 'stored at exactly both limits');
+    ok(lengths.length === cases.length && lengths.every(r => r.t <= 80 && r.b <= 500), 'nobody is over a limit');
+
+    // Texts without {name} are stored and delivered exactly as typed.
+    for (const audience of ['test', 'all'])
+      await announce({ key: 'plain-1', title: 'Hi $1 \\1', body: 'All & all', audience, dry: false });
+    eq(await pq(`select distinct n.title, n.body from private.app_notifications n join private.announcements s on s.id=n.announcement_id where s.send_key='plain-1'`),
+      [{ title: 'Hi $1 \\1', body: 'All & all' }]);
+  } finally {
+    await personal.close();
+  }
+
+  // 14. Runbook section 9 blocks, then the documented rollback to the two previous definitions.
+  const nine = await offlineDb();
+  try {
+    await migrations(nine, n => n < personalName);
+    const before9 = await catalog(nine);
+    const blocks = [...runbook.split(/^## 9\. /m)[1].split(/^## /m)[0].matchAll(/```sql\r?\n([\s\S]*?)```/g)].map(m => m[1]);
+    eq(blocks.length, 3);
+    const run = async text => (await nine.exec(text)).at(-1).rows;
+    const [dryBlock, beforeBlock, afterBlock] = blocks;
+    eq(await run(beforeBlock), [{ send_expected: true, claim_expected: true }]);
+    await nine.exec(personalSql);
+    eq(await run(beforeBlock), [{ send_expected: false, claim_expected: false }]);
+    eq(await run(afterBlock), [{ names_on: true, link_on: true, users_can_broadcast: false, sender_can_claim: true }]);
+    const journey = 'b1000000-0000-4000-8000-00000000000d';
+    await nine.exec(`insert into auth.users(id) values ('${uid(60)}');
+      insert into private.announcement_test_recipient(user_id) values ('${uid(60)}');
+      insert into public.journeys(id,user_id,title,status,published_at) values ('${journey}','${uid(60)}','Synthetic trip','published',now());`);
+    const answer = (await run(dryBlock.replaceAll('<send_key>', 'runbook-9').replaceAll('<journey_id>', journey)))[0].send_announcement;
+    eq([answer.dryRun, answer.recipients, answer.preview[2].title], [true, 1, `Hi there, it's weekend time!`]);
+    const previous = async (file, head) => {
+      const text = await readFile(new URL(file, migrationDirectory), 'utf8');
+      const statement = text.slice(text.indexOf(`create function ${head}`));
+      const end = /\r?\n\$\$;/.exec(statement);
+      return statement.slice(0, end.index + end[0].length).replace('create function', 'create or replace function');
+    };
+    await nine.exec(`begin; set local lock_timeout = '3s'; ${await previous(name, 'private.send_announcement(')}
+      ${await previous(pushName, 'public.push_claim_batch(')} commit;`);
+    eq(await catalog(nine), before9, 'rollback restores the previous catalog');
+    await nine.exec(personalSql);
+    eq(await run(afterBlock), [{ names_on: true, link_on: true, users_can_broadcast: false, sender_can_claim: true }], 'applies again after a rollback');
+  } finally {
+    await nine.close();
   }
   console.log(`test-app-notifications-schema: ${checks} checks passed`);
 } finally {
