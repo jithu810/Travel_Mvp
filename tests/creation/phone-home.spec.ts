@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { walkLegs, walkPosition } from '../../src/lib/discovery/globe-walk';
 import { arcCopies, arcMiddle, nearestSheet, sheetHeights } from '../../src/lib/discovery/phone-home';
 
 const owner = '10000000-0000-0000-0000-000000000001';
@@ -29,6 +30,32 @@ test('wheel and sheet geometry stay in range', () => {
   expect(nearestSheet(heights, 230)).toBe('peek'); expect(nearestSheet(heights, 700)).toBe('expanded');
   const short = sheetHeights(320, 86, 64);
   expect(short.expanded).toBeLessThanOrEqual(320 - 64);
+});
+
+test('Buddy walks from stop to stop on the globe', () => {
+  const at = (longitude: number, latitude: number) => ({ coordinates: [longitude, latitude] as [number, number] });
+  const legs = walkLegs([at(77, 10), at(77, 10), at(78, 11), at(76, 11)]);
+  expect(legs.map(leg => [leg.to, leg.right])).toEqual([[2, true], [3, false]]); // Two stops at one place are one stop.
+  expect(walkPosition(legs[0], 0)).toEqual([77, 10]); expect(walkPosition(legs[0], 2)[0]).toBeCloseTo(78);
+  const [dateLine] = walkLegs([at(179, 0), at(-179, 0)]);
+  expect(dateLine.right).toBe(true); expect(dateLine.path.at(-1)![0]).toBeCloseTo(181);
+  expect(walkLegs([at(77, 10)])).toEqual([]);
+});
+
+test('stop photos are given for published journeys only', async ({ request }, info) => {
+  test.skip(info.project.name !== 'mobile', 'One run is enough.');
+  const id = crypto.randomUUID(), stop = crypto.randomUUID(), photo = `journey-media/${owner}/${id}/stops/${stop}/${crypto.randomUUID()}.full-v1.jpg`;
+  const save = (status: string) => request.post('http://127.0.0.1:54329/rest/v1/rpc/save_journey', { headers, data: { payload: { id, title: 'Photo trip', description: '', destination_slug: 'goa', traveler_type: 'friends', duration_days: 1, status, updated_at: null, cover_image_path: '/images/goa.jpg',
+    stops: [{ id: stop, sequence: 1, name: 'Beach', description: '', latitude: 15.5, longitude: 73.7, photo_path: photo, rating: null, day_number: 1 }] } } });
+  try {
+    expect((await save('published')).ok()).toBe(true);
+    const body = await (await request.get(`/api/journeys/${id}/photos`)).json();
+    expect(Object.keys(body.photos)).toEqual([stop]); expect(body.photos[stop]).toContain('/object/sign/journey-media/');
+    await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers });
+    expect((await save('draft')).ok()).toBe(true);
+    expect(await (await request.get(`/api/journeys/${id}/photos`)).json()).toEqual({ photos: {} });
+    expect((await request.get('/api/journeys/nope/photos')).status()).toBe(400);
+  } finally { await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 });
 
 test('phone Home works like the app: globe, search, card wheel and pull-up sheet', async ({ page, request }, info) => {

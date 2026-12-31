@@ -3,15 +3,15 @@ import type { ExploreJourney } from './explore-types';
 /** The few public fields the phone Home needs, so the full journeys are not sent to the browser twice. */
 export type PhoneJourney = {
   id: string; title: string; destination: string; creator: string; cover: string;
-  days: number; stops: number; likes: number; places: { name: string; coordinates: [number, number] }[];
+  days: number; stops: number; likes: number; places: { id: string; name: string; coordinates: [number, number] }[];
 };
 
 export function phoneJourney(journey: ExploreJourney): PhoneJourney {
-  const places = journey.mapStops.flatMap(stop => stop.coordinates ? [{ name: stop.name, coordinates: stop.coordinates }] : []);
+  const places = journey.mapStops.flatMap(stop => stop.coordinates ? [{ id: stop.id, name: stop.name, coordinates: stop.coordinates }] : []);
   return {
     id: journey.id, title: journey.title, destination: journey.destinationName, creator: journey.creatorName, cover: journey.coverImage,
     days: journey.durationDays, stops: journey.stops.length, likes: journey.likes,
-    places: places.length ? places : journey.coordinates ? [{ name: journey.destinationName, coordinates: journey.coordinates }] : [],
+    places: places.length ? places : journey.coordinates ? [{ id: journey.id, name: journey.destinationName, coordinates: journey.coordinates }] : [],
   };
 }
 
