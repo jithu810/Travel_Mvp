@@ -15,7 +15,7 @@ const requestUrl = `mailto:${privacyEmail}?subject=${encodeURIComponent(subject)
 const heading = 'text-xl font-semibold text-foreground';
 
 export default function DeleteAccountPage() {
-  return <LegalPage title="Request account deletion" updated={{ dateTime: '2026-12-29', label: '29 December 2026' }}>
+  return <LegalPage title="Request account deletion" updated={{ dateTime: '2026-12-31', label: '31 December 2026' }}>
     <p>You can request deletion of your Journey Buddy account and its associated data here, including if you have uninstalled the app. You do not need to sign in to this website.</p>
 
     <section aria-labelledby="deletion-request" className="space-y-3">
@@ -32,7 +32,7 @@ export default function DeleteAccountPage() {
 
     <section aria-labelledby="deletion-data" className="space-y-3">
       <h2 id="deletion-data" className={heading}>Account and data covered</h2>
-      <p>A full account-deletion request covers your sign-in account, profile, own private and published journeys and stops, uploaded journey photos and avatar, saved journeys, likes, connections and private travel records held by the service.</p>
+      <p>A full account-deletion request covers your sign-in account, profile, own private and published journeys and stops, uploaded journey photos and avatar, saved journeys, likes, connections, notifications, push tokens and private travel records held by the service.</p>
       <p>This is a support request, not immediate automated deletion. We delete your account and its associated data within 30 days of your request, once we have verified that you control the account. Support should confirm the outcome and explain any information that must be retained for a legitimate security or legal reason. Backups and service-security records may be retained under the practices described in our Privacy Policy; this page does not promise immediate removal from every backup.</p>
       <p>Other people may have made independent copies or remixes of content you published. Those copies are not the same as your account and may remain. Include a link in your request if you have a concern about copied content or personal information.</p>
     </section>
