@@ -13,6 +13,8 @@ const FINISH_RETRIES = 2;
 const FINISH_RETRY_WAIT_MS = 1_000;
 const NAME_MAX = 60;
 const TICKET_ID = /^[A-Za-z0-9_-]{8,100}$/;
+// The only announcement link a tap may open directly.
+const JOURNEY_LINK = /^\/journey\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const KINDS = {
   friend_request: {
@@ -65,7 +67,9 @@ export function buildMessage(item) {
     priority: kind.priority,
     ttl: 86400,
     tag: item.notificationId,
-    data: { v: 1, type: kind.type, notificationId: item.notificationId, url: '/notifications' },
+    // No link field (a database without personal_announcements_v1) means the list, as does any other link.
+    data: { v: 1, type: kind.type, notificationId: item.notificationId,
+      url: typeof item.link === 'string' && JOURNEY_LINK.test(item.link) ? item.link : '/notifications' },
   };
 }
 

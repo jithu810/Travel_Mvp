@@ -1,6 +1,7 @@
 // LOCAL ONLY: in-memory PGlite (scripts/lib/offline-db.mjs) with synthetic people. No hosted DSNs, credentials or environment files.
 // Covers 20261231054056_push_sender_v1 (guard, untouched baseline, ACL, triggers, claim/finish/receipts, tick, health) and
 // runs the SQL blocks of docs/push-sender.md. net, vault and cron are stand-ins: see the note printed at the end.
+// The last part covers the claim's link from personal_announcements_v1.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { offlineDb, migrations, migrationDirectory } from './lib/offline-db.mjs';
@@ -723,6 +724,32 @@ try {
       (select count(*)::int from pg_trigger where tgname like 'push\\_queue%') g`)).rows, [{ f: 0, t: 0, g: 0 }], 'wrong order: recovery is complete');
   } finally {
     await wrong.close();
+  }
+
+  // personal_announcements_v1: the claim also returns the link; nothing else about it changes.
+  const linked = await baseline();
+  try {
+    const personalName = await find('personal_announcements_v1');
+    await linked.exec(sql);
+    const f = harness(linked);
+    const [a, b] = [await f.person(), await f.person()];
+    await f.testRecipient(a);
+    const journey = 'b1000000-0000-4000-8000-00000000000a';
+    await f.root(`insert into public.journeys(id,user_id,title,status,published_at) values ($1,$2,'Synthetic trip','published',now())`, [journey, a.id]);
+    await linked.exec(await readFile(new URL(personalName, migrationDirectory), 'utf8'));
+    await f.root('update private.push_settings set enabled=true');
+    await f.request(b, a);
+    await f.as(null);
+    await f.q(`select private.send_announcement('linked-1','Hi {name}','Trip for {name}',$1,'test',false)`, [`/journey/${journey}`]);
+    const batch = await f.claim();
+    eq(batch.messages.map(m => [m.kind, m.title, m.body, m.link]),
+      [['friend_request', null, null, null], ['announcement', `Hi ${a.name}`, `Trip for ${a.name}`, `/journey/${journey}`]]);
+    for (const m of batch.messages) eq(Object.keys(m).sort(), ['body', 'id', 'kind', 'link', 'name', 'notificationId', 'title', 'token']);
+    await f.as('authenticated', a.id);
+    await assert.rejects(f.q('select public.push_claim_batch(1)'), e => e.code === '42501'); checks++;
+    await f.as(null);
+  } finally {
+    await linked.close();
   }
 
   console.log(`test-push-sender-schema: ${checks} checks passed`);

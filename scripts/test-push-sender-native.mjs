@@ -144,6 +144,8 @@ async function install() {
   await asInstaller(await migrationFile(safetyName));
   await asInstaller(await migrationFile(appName));
   await asInstaller(await migrationFile(name));
+  // Replaces two functions as their non-superuser owner; the sessions below run the new claim.
+  await asInstaller(await migrationFile(find('personal_announcements_v1')));
   // Stand-ins, created after the migration so it is proven to install without them.
   await exec(db, `create schema net; create table net.calls(n bigint generated always as identity, url text);
     create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}',
@@ -153,7 +155,7 @@ async function install() {
     grant usage on schema net, vault to ${installer}; grant insert on net.calls to ${installer};
     grant execute on all functions in schema net to ${installer}; grant select on vault.decrypted_secrets to ${installer};`);
   checks++;
-  console.log('installed push_sender_v1 as a non-superuser installer');
+  console.log('installed push_sender_v1 and personal_announcements_v1 as a non-superuser installer');
 }
 
 const state = () => json(db, `select jsonb_build_object(
@@ -175,7 +177,7 @@ const person = async (count = 1) => {
   return ids;
 };
 const requestSql = (to, id = rid(++requests)) => `select public.mutate_profile_connection('${to}','request','${id}')`;
-const sendSql = (key, audience) => `select private.send_announcement('${key}','Synthetic title','Synthetic body',null,'${audience}',false)`;
+const sendSql = (key, audience) => `select private.send_announcement('${key}','Hi {name}','Synthetic body for {name}',null,'${audience}',false)`;
 const claimSql = (limit = 100) => `select public.push_claim_batch(${limit})`;
 const finishSql = (claim, results) => `select public.push_finish_batch('${claim}','${JSON.stringify(results)}')`;
 const outcome = (messages, value) => messages.map((m, i) => ({ id: m.id, outcome: value, ...(value === 'ticketed' && { ticketId: `ticket-synthetic-${m.id}-${i}` }) }));
@@ -187,6 +189,8 @@ async function main() {
   assert.equal(resolve(await exec('postgres', 'show data_directory;')).toLowerCase(), dataDirectory.toLowerCase());
   await install();
   eq(await state(), expectedState());
+  eq(await exec(db, `select pg_get_userbyid(proowner) || ' ' || has_function_privilege('authenticated', oid, 'execute')
+    from pg_proc where proname = 'send_announcement';`), `${installer} false`, 'owner and ACL kept');
 
   const monitor = await session(db);
   const waitingOnLock = async pid => {
@@ -360,6 +364,20 @@ async function main() {
     await app.as(from); await app.ok(requestSql(to));
     await app.as(to); await app.ok(`select public.mutate_chat('block', null, '${from}')`);
     eq([(await claim(a)).messages.length, await exec(db, 'select code from private.push_outbox;')], [0, 'gone']);
+  }
+  {
+    // An account being deleted while a message with names goes out: waited for, then left out.
+    const [leaving, staying] = await person(2);
+    await reset();
+    await owner.ok(sendSql('names-leaving', 'test'));
+    await holder.ok('begin'); await holder.ok(`delete from auth.users where id='${leaving}'`);
+    const sending = owner.call(sendSql('names-leaving', 'all'));
+    ok(await waitingOnLock(owner.pid), 'the broadcast waits for the deletion');
+    await holder.ok('commit');
+    eq((await sending).state, '00000', 'the broadcast with names succeeds');
+    const got = id => n(`private.app_notifications a join private.announcements s on s.id=a.announcement_id
+      where s.send_key='names-leaving' and s.audience='all' and a.recipient_id='${id}' and a.title like 'Hi _%' and a.title not like '%{name}%'`);
+    eq([await got(leaving), await got(staying)], [0, 1], 'only the remaining account gets it, with a name');
   }
   console.log('14. phones changing during a broadcast: done');
 

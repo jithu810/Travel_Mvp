@@ -37,7 +37,7 @@ export default function PrivacyPage() {
 
     <section aria-labelledby="privacy-notifications" className="space-y-3">
       <h2 id="privacy-notifications" className={heading}>Notifications</h2>
-      <p>The app keeps a list of notifications for your account, such as buddy requests, accepted requests, a welcome message and our announcements, and records which ones you have read.</p>
+      <p>The app keeps a list of notifications for your account, such as buddy requests, accepted requests, a welcome message and our announcements, and records which ones you have read. An announcement can include your own name, taken from your profile, including in its phone notification.</p>
       <p>If you allow phone notifications in the mobile app, we store a push token, which is an identifier for the app on your phone, together with your account and the type of phone. We use it to tell you about buddy requests and accepted requests, and to send occasional news and updates about Journey Buddy.</p>
       <p>Phone notifications are delivered through Expo and Google&apos;s Firebase Cloud Messaging. They receive the push token and the text of the notification. When you send or accept a buddy request, that text includes your name as shown on your profile, and it can appear on the other person&apos;s lock screen. Google&apos;s software in the app also uses an installation identifier and basic device and app version details.</p>
       <p>Phone notifications are optional. You can turn them all off, or only the &quot;News and updates&quot; category, in your phone&apos;s notification settings for the app. Notifications still appear in the list inside the app.</p>
