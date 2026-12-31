@@ -10,6 +10,16 @@
 .world { position: absolute; left: 21px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 .world span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 17px; background: #fff; color: #101b2e; }
 .pin { width: 42px; height: 42px; padding: 0; border: 3px solid #fff; border-radius: 21px; background: #101b2e center / cover; cursor: pointer; }
+/* Buddy and the growing photo of the next stop, above the pins and never in the way of a tap. */
+.photo { z-index: 1; width: 76px; height: 76px; pointer-events: none; }
+.photo div { width: 100%; height: 100%; border: 3px solid #fff; border-radius: 50%; background: #101b2e center / cover; }
+.buddy { z-index: 2; width: 64px; height: 64px; pointer-events: none; }
+.walking, .resting { width: 100%; height: 100%; image-rendering: pixelated; background-repeat: no-repeat; }
+.walking { background-image: url(/images/app/buddy-walk.webp); background-size: 800% 100%; animation: walk .8s steps(8) infinite; }
+.resting { background-image: url(/images/app/buddy-idle.webp); background-size: 400% 400%; animation: restX 1s steps(4) infinite, restY 4s steps(4) infinite; }
+@keyframes walk { from { background-position-x: 0; } to { background-position-x: 114.2857%; } }
+@keyframes restX { from { background-position-x: 0; } to { background-position-x: 133.3333%; } }
+@keyframes restY { from { background-position-y: 0; } to { background-position-y: 133.3333%; } }
 
 .sheet { position: absolute; inset: auto 0 0; z-index: 2; display: flex; flex-direction: column; height: 352px; overflow: hidden; border: 1px solid #3e526f; border-bottom: 0; border-radius: 32px 32px 0 0; background: rgba(17,29,48,.98); transition: height .28s ease-out; }
 .dragging { transition: none; }
