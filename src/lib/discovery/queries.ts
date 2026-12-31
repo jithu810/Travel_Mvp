@@ -6,7 +6,7 @@ import { demoJourneys } from "./demo";
 import { getDestination } from "./destinations";
 import type { DiscoveryResult, Journey, TravelerFilter } from "./types";
 import { resolveMedia } from '@/lib/journey/media';
-import { cardMediaPaths, withCardMedia } from '@/lib/journey/thumbnail';
+import { cardMediaPaths, thumbnailPath, withCardMedia } from '@/lib/journey/thumbnail';
 import { publicCache } from '@/lib/public-cache';
 import { matchesDestination, type SelectedDestination } from './selected-destination';
 import type { ExploreResult } from './explore-types';
@@ -85,6 +85,21 @@ async function fetchPublished(destination?: string, traveler: TravelerFilter = "
     return own.length ? publicMedia(own).catch(() => []) : [];
   }))).flat());
   return rows.map(row => normalize(withCardMedia(row, media)));
+}
+
+/** Links to the small stop photos of one published journey, by stop id. Uploaded photos only. */
+export async function publicStopPhotos(id: string): Promise<Record<string, string>> {
+  const client = publicClient();
+  if (!client) return {};
+  const { data, error } = await client.from('journeys').select('journey_stops(id,photo_path)').eq('id', id).eq('status', 'published').maybeSingle();
+  if (error) throw error;
+  const stops = (data?.journey_stops || []).filter(stop => stop.photo_path?.startsWith('journey-media/'));
+  if (!stops.length) return {};
+  const media = new Map(await publicMedia([...new Set(stops.flatMap(stop => [stop.photo_path!, thumbnailPath(stop.photo_path) || stop.photo_path!]))].sort()));
+  return Object.fromEntries(stops.flatMap(stop => {
+    const url = media.get(thumbnailPath(stop.photo_path) || '') || media.get(stop.photo_path!);
+    return url ? [[stop.id, url]] : [];
+  }));
 }
 
 async function loadExploreRows(traveler: string, offset: number, excludeUserId?: string) {
