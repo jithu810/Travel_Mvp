@@ -175,8 +175,12 @@ Other setup problems do not hold; they show as codes in `private.push_health()`:
 - `unauthorized`: Expo refused the call. A refused batch is split in halves until the refused messages are alone
   (at most 40 extra calls per run), so:
   - a **few** `unauthorized` rows among delivered ones: those phones hold a foreign token (another Expo project);
+  - **many but not all** rows: probably several foreign phones, and the 40 extra calls ran out before they were all
+    isolated. Real phones in those batches show `unauthorized` too;
   - **all** rows `unauthorized`: our access token is wrong.
-  Each such row is tried 3 times (about 35 minutes), then `failed`.
+  A phone refused on its own is removed, and its row is `failed` at once, when Expo accepted another message of the
+  same batch after the whole batch was refused. Real phones register again when the app starts. Without that proof
+  the phone is kept and the row is tried 3 times (about 35 minutes), then `failed`.
 - `InvalidCredentials`: the push credentials of the Expo project are wrong for that message. It is `failed` at once
   and the phone's token is kept.
 
@@ -217,7 +221,8 @@ The function writes one log line per run: counts, duration and a `stop` reason (
   1. create the new token and set it as `EXPO_ACCESS_TOKEN`;
   2. redeploy the function (JWT verification **off**);
   3. send a `test` announcement and see it `ticketed`;
-  4. only then delete the old token, and send one more `test` announcement.
+  4. wait at least 3 minutes, so that runs still using the old token end;
+  5. only then delete the old token, and send one more `test` announcement.
 
   With a broken token, rows fail after 3 attempts (about 35 minutes) and `private.push_health()` shows
   `unauthorized` on all of them.
@@ -265,6 +270,18 @@ uses them. Record the back-out in the migration history.
 
 - The test account can get an announcement twice on its phone: when the `test` and the `all` row are both claimed
   before the test has a ticket (for example both queued during a hold, or `all` sent within seconds of the test).
+- A foreign phone that is alone in its batch, or in a batch where every message is refused, is not removed: nothing
+  proves that our access token works. A later batch with an accepted message removes it.
+- Many foreign phones at once can still delay or fail other people's pushes. Isolating one in a batch of 100 takes up
+  to about 14 extra calls and a run has 40, so later batches are not split and every message in them uses an attempt.
+  Removed phones can also be registered again by a script, which costs one more round at the next notification.
+- Real phones can be removed by mistake if Expo refuses them by a passing fault while accepting others, or if our
+  access token is revoked while a refused batch is being split. They miss that push and later ones until the app is
+  started again; the in-app list still has the items.
+- The slowest round takes about 124 seconds. Supabase stops a function worker after 150 seconds on the free plan
+  ([limits](https://supabase.com/docs/guides/functions/limits), read 2026-12-31). One worker can serve several
+  requests, so a round that starts on a used worker can still be cut off. Its rows are sent again after the 3 minute
+  lease, so a push can then arrive twice.
 - A successful answer (200) from Expo that is not readable JSON marks the batch `failed` (`ticket_mismatch`); it is
   not retried, because the messages may already have gone out.
 
