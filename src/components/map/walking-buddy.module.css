@@ -1,0 +1,11 @@
+/* Buddy and the growing photo of the stop he walks to: above the pins and never in the way of a tap. */
+.photo { z-index: calc(var(--pin-level, 0) + 1); width: 76px; height: 76px; pointer-events: none; }
+.photo div { width: 100%; height: 100%; border: 3px solid #fff; border-radius: 50%; background: #101b2e center / cover; }
+.buddy { z-index: calc(var(--pin-level, 0) + 2); pointer-events: none; }
+.walking, .resting { width: 100%; height: 100%; image-rendering: pixelated; background-repeat: no-repeat; }
+.walking { background-image: url(/images/app/buddy-walk.webp); background-size: 800% 100%; animation: walk .8s steps(8) infinite; }
+.resting { background-image: url(/images/app/buddy-idle.webp); background-size: 400% 400%; animation: restX 1s steps(4) infinite, restY 4s steps(4) infinite; }
+@keyframes walk { from { background-position-x: 0; } to { background-position-x: 114.2857%; } }
+@keyframes restX { from { background-position-x: 0; } to { background-position-x: 133.3333%; } }
+@keyframes restY { from { background-position-y: 0; } to { background-position-y: 133.3333%; } }
+@media (prefers-reduced-motion: reduce) { .walking, .resting { animation: none; } }

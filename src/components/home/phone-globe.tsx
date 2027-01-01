@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map, Marker } from 'mapbox-gl';
 import { getMapboxToken } from '@/lib/env';
 import type { PhoneJourney } from '@/lib/discovery/phone-home';
-import { growTime, legPause, legTime, walkLegs, walkPosition } from '@/lib/discovery/globe-walk';
+import { buddySprite, growPhoto } from '@/components/map/walking-buddy';
+import { legPause, legTime, walkLegs, walkPosition } from '@/lib/discovery/globe-walk';
 import styles from './phone-home.module.css';
 
 const world = { center: [78, 18] as [number, number], zoom: 0.8 };
@@ -131,43 +132,22 @@ export function PhoneGlobe({ journey, bottom, worldVersion, onOpen }: { journey:
   useEffect(() => {
     const instance = map.current, legs = walkLegs(journey?.places || []);
     if (state !== 'ready' || !instance || !journey || !legs.length || still()) return;
-    let disposed = false, frame = 0, timer: ReturnType<typeof setTimeout> | undefined, buddy: Marker | undefined, photo: Marker | undefined;
-    let stopWaiting = () => {};
-    // Both pictures are ready before he sets off, so he never blinks between walking and resting.
-    for (const name of ['walk', 'idle']) new Image().src = `/images/app/buddy-${name}.webp`;
+    let disposed = false, frame = 0, timer: ReturnType<typeof setTimeout> | undefined, buddy: Marker | undefined;
+    let stopWaiting = () => {}, removePhoto = () => {};
+    const sprite = buddySprite(64, 'globe-buddy');
     void import('mapbox-gl').then(({ default: gl }) => {
       if (disposed) return;
-      function grow(index: number) {
-        const place = journey!.places[index], loaded = latestPhotos.current, started = performance.now();
-        const url = loaded?.journeyId === journey!.id ? loaded.urls[place.id] : '';
-        if (!url) return;
-        const image = new Image();
-        image.onload = () => {
-          // A slow photo is held for a shorter time; one that is too late for this walk is skipped.
-          const time = legTime - (performance.now() - started);
-          if (disposed || time < growTime * 2) return;
-          const element = document.createElement('div'), circle = document.createElement('div');
-          element.className = styles.photo; element.setAttribute('aria-hidden', 'true'); element.append(circle);
-          circle.style.backgroundImage = `url(${JSON.stringify(url)})`;
-          photo?.remove();
-          photo = new gl.Marker({ element }).setLngLat(place.coordinates).addTo(instance!);
-          const pin = 'scale(.553)', edge = growTime / time;
-          circle.animate([{ transform: pin, easing: 'cubic-bezier(.33,1,.68,1)' }, { transform: 'none', offset: edge }, { transform: 'none', offset: 1 - edge, easing: 'cubic-bezier(.32,0,.67,0)' }, { transform: pin }], { duration: time, fill: 'forwards' });
-        };
-        image.src = url;
-      }
-      const element = document.createElement('div'), sprite = document.createElement('div');
-      element.className = styles.buddy; element.dataset.testid = 'globe-buddy'; element.setAttribute('aria-hidden', 'true'); element.append(sprite);
       function walk(index: number) {
         const leg = legs[index], started = performance.now();
-        // Buddy faces left in his pictures.
-        sprite.className = styles.walking; sprite.style.transform = leg.right ? 'scaleX(-1)' : '';
-        grow(leg.to);
+        const place = journey!.places[leg.to], loaded = latestPhotos.current;
+        const url = loaded?.journeyId === journey!.id ? loaded.urls[place.id] : '';
+        sprite.walk(leg.right);
+        if (url) removePhoto = growPhoto(gl, instance!, { url, at: place.coordinates, duration: legTime, pinSize: 42 });
         const step = () => {
           const progress = (performance.now() - started) / legTime;
           buddy!.setLngLat(walkPosition(leg, progress));
           if (progress < 1) { frame = requestAnimationFrame(step); return; }
-          sprite.className = styles.resting; photo?.remove(); photo = undefined;
+          sprite.rest(); removePhoto();
           if (index + 1 < legs.length) timer = setTimeout(() => walk(index + 1), legPause);
         };
         step();
@@ -175,14 +155,14 @@ export function PhoneGlobe({ journey, bottom, worldVersion, onOpen }: { journey:
       const arrive = () => {
         if (instance.isMoving()) return;
         instance.off('moveend', arrive);
-        buddy = new gl.Marker({ element, anchor: 'bottom' }).setLngLat(legs[0].path[0]).addTo(instance);
+        buddy = new gl.Marker({ element: sprite.element, anchor: 'bottom' }).setLngLat(legs[0].path[0]).addTo(instance);
         walk(0);
       };
       instance.on('moveend', arrive);
       stopWaiting = () => { instance.off('moveend', arrive); };
       arrive();
     });
-    return () => { disposed = true; stopWaiting(); cancelAnimationFrame(frame); clearTimeout(timer); buddy?.remove(); photo?.remove(); };
+    return () => { disposed = true; stopWaiting(); cancelAnimationFrame(frame); clearTimeout(timer); buddy?.remove(); removePhoto(); };
   }, [journey, state]);
 
   const failed = !token || state === 'error';
