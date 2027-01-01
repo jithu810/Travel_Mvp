@@ -11,6 +11,7 @@ export function NewPasswordFields({ password, confirmation, onPassword, onConfir
   const id = useId();
   const [shown, setShown] = useState(false);
   const strength = passwordStrength(password);
+  const matched = password.length >= minPasswordLength && password === confirmation;
   const type = shown ? 'text' : 'password';
   const plain = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, disabled } as const;
   return <>
@@ -27,8 +28,8 @@ export function NewPasswordFields({ password, confirmation, onPassword, onConfir
     </div>
     <div>
       <label htmlFor={`${id}-confirm`} className="block text-sm font-medium">Confirm password</label>
-      <input {...plain} id={`${id}-confirm`} name="confirmation" type={type} value={confirmation} onChange={event => onConfirmation(event.target.value)} autoComplete="new-password" required aria-describedby={`${id}-match`} className={input}/>
-      <p id={`${id}-match`} aria-live="polite" className={confirmation ? styles.hint : undefined}>{confirmation && (password === confirmation ? '✓ Passwords match' : 'Passwords don’t match yet')}</p>
+      <input {...plain} id={`${id}-confirm`} name="confirmation" type={type} value={confirmation} onChange={event => onConfirmation(event.target.value)} autoComplete="new-password" required aria-describedby={`${id}-match`} className={`${input} ${matched ? styles.matched : ''}`}/>
+      <p id={`${id}-match`} aria-live="polite" className={confirmation ? `${styles.hint} ${matched ? styles.matchedHint : ''}` : undefined}>{confirmation && (password === confirmation ? '✓ Passwords match' : 'Passwords don’t match yet')}</p>
     </div>
   </>;
 }

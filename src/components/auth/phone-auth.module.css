@@ -45,7 +45,7 @@
   .form .submit, .action button { min-height: 48px; border: 1px solid #ffa37b; border-radius: 14px; background: linear-gradient(110deg, #ff6052 0%, #ff702d 100%); font-size: 16px; line-height: 22px; color: #27140f; box-shadow: 0 4px 14px rgba(255,96,65,.3); }
   .form [role='status'] { color: #fff; }
   .form .switch { font-size: 13px; font-weight: 500; text-decoration: none; }
-  .form .forgot { top: -10px; font-size: 13px; color: #fff; }
+  .form .forgot { margin-bottom: -6px; font-size: 13px; color: #fff; }
   .form .switch { color: #fff; }
   .scene > .linkButton { margin-top: 18px; min-height: 48px; border: 1px solid #ffa37b; border-radius: 14px; background: linear-gradient(110deg, #ff6052 0%, #ff702d 100%); font-size: 16px; color: #27140f; }
   .terms { font-size: 12px; line-height: 18px; text-align: center; color: #f6f4f2; }
