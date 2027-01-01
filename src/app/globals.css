@@ -122,3 +122,11 @@ summary:focus-visible {
 
 /* Full-screen phone pages hide the website header and footer. Error and not-found pages keep them. */
 @media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) { body:has([data-phone-screen]) [data-site-chrome] { display: none; } }
+
+/* Page loading bar. Quick pages finish within the short delay and never show it. */
+.loading-bar { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; z-index: 70; height: 3px; pointer-events: none; background: linear-gradient(90deg, var(--color-brand), var(--color-accent)); transform: scaleX(0); transform-origin: left; opacity: 0; }
+.loading-bar[data-state='running'] { transform: scaleX(.9); opacity: 1; transition: transform 10s cubic-bezier(.1, .7, .2, 1), opacity .1s linear .12s; }
+.loading-bar[data-state='done'] { transform: scaleX(1); transition: transform .2s ease-out, opacity .2s linear .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar[data-state='running'], .loading-bar[data-state='done'] { transform: none; transition: opacity .1s linear .12s; }
+}
