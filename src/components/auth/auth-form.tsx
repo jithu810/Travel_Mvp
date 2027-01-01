@@ -12,7 +12,8 @@ import Link from 'next/link';
 import styles from './auth-signup.module.css';
 import phone from './phone-auth.module.css';
 
-export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogin?: () => void }) {
+/** `keepPage`: no refresh after login, for a caller that would lose its open form and refreshes later itself. */
+export function AuthForm({ next = '/profile', onLogin, keepPage = false }: { next?: string; onLogin?: () => void; keepPage?: boolean }) {
   const router = useRouter();
   const [signup, setSignup] = useState(false);
   const [password, setPassword] = useState('');
@@ -46,7 +47,7 @@ export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogi
         if (error) throw error;
       }
       if (onLogin) onLogin(); else router.replace(safeNext(next));
-      router.refresh();
+      if (!keepPage) router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Authentication is unavailable. Please try again.'); }
     finally { setBusy(false); }
   }}>
