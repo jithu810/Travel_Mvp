@@ -164,3 +164,33 @@ test('upright tablets get the app-like pages; sideways they keep the website lay
     await expect(page.getByTestId('phone-globe')).toHaveCount(0);
   } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 });
+
+test('leaving Home while the globe is still flying does not crash the next page', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The app-like Home is for phones only.');
+  test.setTimeout(120000);
+  const errors: string[] = [], globe = page.getByTestId('phone-globe'), ids = await seed(request);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/satellite-streets-v12/, route => route.fulfill({ json: { version: 8, sources: {}, layers: [], glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf' } }));
+  try {
+    for (const leave of ['the journey', 'Search']) {
+      await page.goto('/discover');
+      await expect(globe).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+      const card = page.getByRole('list', { name: 'Recently shared journeys' }).locator('li:not([aria-hidden]) a', { hasText: 'Alleppey backwaters' }), side = page.getByRole('list', { name: 'Recently shared journeys' }).getByRole('link', { name: /^Open journey: Varkala cliff walk/ });
+      const first = (await side.boundingBox())!;
+      await page.touchscreen.tap(first.x + 20, first.y + first.height / 2);
+      await expect(page.getByText('Tap a stop to open Varkala cliff walk')).toBeVisible();
+      const box = (await card.boundingBox())!;
+      await page.touchscreen.tap(box.x + 20, box.y + box.height / 2);
+      await expect(page.getByText('Tap a stop to open Alleppey backwaters')).toBeVisible();
+      await page.waitForTimeout(600); // The flight takes 2.4 seconds.
+      if (leave === 'Search') await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Search', exact: true }).click();
+      else await card.click();
+      await expect(page).toHaveURL(leave === 'Search' ? /\/explore$/ : /\/journey\//);
+      await expect(globe).toHaveCount(0);
+      await page.waitForTimeout(300);
+      await expect(page.getByText('This page couldn’t load')).toHaveCount(0);
+      await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
+});
