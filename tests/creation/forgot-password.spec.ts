@@ -343,8 +343,12 @@ test('the strength guide and one Show/Hide toggle cover both fields', async ({ p
   }
   await second.fill(other);
   await expect(second).toHaveAccessibleDescription('Passwords don’t match yet');
+  // The ring around the focused field is green only once the passwords match.
+  await expect(second).not.toHaveCSS('outline-color', 'rgb(95, 212, 138)');
   await second.fill(password);
   await expect(second).toHaveAccessibleDescription('✓ Passwords match');
+  await expect(second).toBeFocused();
+  for (const edge of ['outline-color', 'border-top-color']) await expect(second).toHaveCSS(edge, 'rgb(95, 212, 138)');
   await page.getByRole('button', { name: 'Show passwords' }).click();
   for (const field of [first, second]) await expect(field).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Hide passwords' }).click();
