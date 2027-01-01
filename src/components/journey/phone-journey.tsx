@@ -42,7 +42,8 @@ function Panel({ title, onClose, children }: { title: string; onClose: () => voi
     modal?.showModal();
     return () => { modal?.close(); if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true }); };
   }, []);
-  return <dialog ref={dialog} aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} className={styles.panel}>
+  // React also passes on the cancel of a dialog opened inside this one, such as the login box.
+  return <dialog ref={dialog} aria-label={title} onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); onClose(); }} className={styles.panel}>
     <div className={styles.panelHead}><h2>{title}</h2><button type="button" onClick={onClose}>Close</button></div>
     <div className={styles.panelBody}>{children}</div>
   </dialog>;
