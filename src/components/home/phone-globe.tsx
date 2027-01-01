@@ -109,7 +109,8 @@ export function PhoneGlobe({ journey, bottom, worldVersion, onOpen }: { journey:
       const west = Math.min(...xs), east = Math.max(...xs), north = Math.min(...ys), south = Math.max(...ys);
       const zoom = Math.min(12, Math.log2(width * 0.64 / (512 * Math.max(east - west, 1e-9))), Math.log2(band * 0.52 / (512 * Math.max(south - north, 1e-9))));
       instance.flyTo({ center: [(west + east) * 180, latitudeAt((north + south) / 2)], zoom: Math.max(0, zoom), bearing: 0, padding, duration: still() ? 0 : 2400 });
-      return () => { instance.stop(); };
+      // Leaving the page removes the map before this runs. Stopping it then would still report an arrival.
+      return () => { if (map.current === instance) instance.stop(); };
     }
     // The world turns slowly until touched, and shrinks a little on short screens.
     const zoom = Math.max(0.2, Math.min(world.zoom, world.zoom + Math.log2(band * 1.1 / 352)));
@@ -153,7 +154,7 @@ export function PhoneGlobe({ journey, bottom, worldVersion, onOpen }: { journey:
         step();
       }
       const arrive = () => {
-        if (instance.isMoving()) return;
+        if (disposed || map.current !== instance || instance.isMoving()) return;
         instance.off('moveend', arrive);
         buddy = new gl.Marker({ element: sprite.element, anchor: 'bottom' }).setLngLat(legs[0].path[0]).addTo(instance);
         walk(0);
