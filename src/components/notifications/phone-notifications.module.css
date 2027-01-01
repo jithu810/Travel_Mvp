@@ -1,0 +1,35 @@
+/* Phone Notifications: sizes and colours follow the mobile app's Notifications screen. The page itself scrolls.
+   Literal accent colour: Tailwind does not emit that theme variable for module CSS. */
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
+  .screen { max-width: none; margin: -24px -20px 0; }
+  .top { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: calc(env(safe-area-inset-top) + 14px) 20px 14px; }
+  .title { font-family: inherit; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
+  .inset { margin-right: 16px; margin-left: 16px; }
+  .inbox { margin-top: 0; }
+  .inbox:focus { outline: none; }
+  .status:not(:empty) { padding-bottom: 8px; }
+}
+@media (min-width: 640px) and (max-width: 767px), (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) { .screen { margin: -40px -32px 0; } }
+
+.logo { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; background: #27426a; font-size: 15px; font-weight: 700; color: #f1f5fc; }
+
+.day { padding: 16px 20px 8px; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; color: #b5c3d8; }
+.row { padding: 12px 20px 4px; border-bottom: 1px solid rgba(62, 82, 111, .6); }
+.row:focus-visible { outline: 2px solid #91beff; outline-offset: -2px; }
+.bare { padding-bottom: 12px; }
+.fresh { background: #152238; }
+.heading { display: flex; align-items: flex-start; gap: 10px; }
+.copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.line { display: flex; align-items: flex-start; gap: 10px; }
+.name { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 14px; line-height: 20px; font-weight: 600; color: #f1f5fc; }
+.username { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: #b5c3d8; }
+.body { margin-top: 2px; white-space: pre-line; font-size: 13px; line-height: 18px; color: #b5c3d8; }
+.fresh .body { color: #f1f5fc; }
+.meta { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 20px; color: #b5c3d8; }
+.dot, .dotSpace { width: 8px; height: 8px; border-radius: 50%; }
+.dot { background: #c1adff; }
+.answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.answers button { min-height: 44px; padding: 8px 16px; border: 1px solid #3e526f; border-radius: 24px; font-size: 13px; line-height: 20px; font-weight: 600; color: #f1f5fc; }
+.answers button:disabled { opacity: .55; }
+.link { display: inline-flex; align-items: center; min-width: 48px; min-height: 44px; margin-left: 50px; font-size: 13px; line-height: 18px; font-weight: 500; color: #c1adff; }
+.link:active, .answers button:active { opacity: .7; }

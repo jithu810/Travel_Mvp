@@ -10,6 +10,7 @@ export type InboxController = {
   more(): Promise<void>;
   retryList(): Promise<void>;
   act(item: InboxItem, action: InboxAction): Promise<void>;
+  markSeen(ids: string[]): Promise<void>; // quiet "read" for rows that were on screen: no message, no reload
 };
 
 export const initialInboxSnapshot: InboxSnapshot = {
@@ -117,10 +118,16 @@ export function createInboxController(port: InboxPort, userId: string,
   async function act(item: InboxItem, action: InboxAction) {
     if (!active || !snapshot.ready || snapshot.loading || snapshot.listLoading || snapshot.busy || snapshot.uncertain || snapshot.listError) return;
     const row = snapshot.items.find(value => value.id === item.id);
-    if (!row || row.revision !== item.revision) return;
-    if (action === "read" ? row.readAt !== null : row.kind !== "friend_request" || row.status !== "pending" || row.person.id === userId) return;
-    const command: InboxCommand = action === "read" ? { action, notificationId: row.id }
-      : { action, peerId: row.person.id, requestId: row.requestId, expectedRevision: row.revision };
+    if (!row) return;
+    let command: InboxCommand;
+    if (action === "read") {
+      if (row.readAt !== null) return;
+      command = { action, notificationIds: [row.id] };
+    } else {
+      if (row.person === null || item.person === null || row.revision !== item.revision
+        || row.kind !== "friend_request" || row.status !== "pending" || row.person.id === userId) return;
+      command = { action, peerId: row.person.id, requestId: row.requestId, expectedRevision: row.revision };
+    }
     invalidate();
     const version = generation;
     publish({ busy: action, error: null, message: null });
@@ -148,7 +155,23 @@ export function createInboxController(port: InboxPort, userId: string,
     publish({ busy: null, message });
     confirm(count);
     if (current(version)) await loadList(null);
-    if (action === "decline" && current(version) && snapshot.items.some(value => value.id === row.id && value.status === "declined")) publish({ message: applied.decline });
+    if (action === "decline" && current(version) && snapshot.items.some(value => value.id === row.id && value.person !== null && value.status === "declined")) publish({ message: applied.decline });
+  }
+
+  async function markSeen(ids: string[]) {
+    if (!active || !snapshot.ready || snapshot.busy || snapshot.loading || snapshot.uncertain || !ids.length) return;
+    const version = generation;
+    try {
+      await request(signal => port.write({ action: "read", notificationIds: ids }, signal));
+      if (!current(version)) return;
+      const readAt = new Date().toISOString(), done = new Set(ids);
+      publish({ items: snapshot.items.map(item => done.has(item.id) && item.readAt === null ? { ...item, readAt } : item) });
+      const count = await request(signal => port.unread(signal));
+      if (current(version)) confirm(count);
+    } catch {
+      // Nothing was asked for, so nothing is reported. The badge is read again on the next page.
+      if (current(version)) onExpire?.();
+    }
   }
 
   return {
@@ -185,5 +208,6 @@ export function createInboxController(port: InboxPort, userId: string,
       await loadList(failedCursor);
     },
     act,
+    markSeen,
   };
 }
