@@ -12,6 +12,12 @@ In Supabase Authentication, enable Email and password signup. Keep email confirm
 
 Existing environment variables in ignored `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). No service-role key or additional environment variables are needed. Rebuild/restart after changing public environment variables.
 
+## Password reset
+
+`/forgot-password` asks Supabase for a reset email and shows the same message whether or not the account exists. The email is `docs/email-templates/reset-password.html` (subject: "Choose a new Journey Buddy password"). It links to `/reset-password#token_hash={{ .TokenHash }}`, works on any device, and the token is used only when the new password is saved. The token is in the fragment so it never reaches server logs. Saving signs the account out everywhere; access tokens already issued can last until they expire (one hour by default). Deploy the pages first, then change the "Reset password" template straight away: the standard template has no working reset path here. The template always links to production, so a reset asked for locally also ends there. No redirect URL is needed, because the template links to the page directly.
+
+Sign-up and reset share `new-password-fields.tsx`. The rules are at least 8 characters, at most 72 bytes (the limit of Supabase's password hash) and a matching confirmation; the strength guide never blocks.
+
 ## Manual verification
 
 1. Open `/login`, select Sign up, enter name/email/password (at least eight characters). With confirmation enabled, verify the confirmation notice, then open the latest confirmation email. Production template: press the button on `/confirm-email`, see `/email-confirmed`, then log in. Standard template: use the same browser and confirm the profile page opens. If confirmation is disabled, signup signs in immediately.
