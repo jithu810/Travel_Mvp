@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AccountMenu } from '@/components/auth/account-menu';
+import { AccountPicture } from '@/components/ui/account-picture';
 import { useCompactNavigation } from '@/components/ui/use-compact-navigation';
 import { clearUnread, getServerUnreadSnapshot, getUnreadSnapshot, refreshUnread, subscribeUnread } from '@/lib/connections/unread';
 
@@ -80,7 +81,7 @@ export function Header() {
           // Trip pages highlight no tab, as in the app.
           const active = !/^\/(journey|travel)\//.test(pathname) && (current(href) || (icon === 'profile' && current('/saved')));
           return <Link key={icon} href={href} aria-label={icon === 'create' ? 'Create Journey' : icon === 'notifications' ? notificationsName : undefined} aria-current={active ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center rounded-[1.75rem] text-[11px] font-medium transition-[min-height] duration-[180ms] group-data-[compact=true]:min-h-11 motion-reduce:transition-none ${active ? 'text-accent' : 'text-muted hover:text-accent'}`}>
-            <span className={`flex h-7 w-10 items-center justify-center rounded-xl ${active ? 'bg-inset' : ''}`}><span className="relative block"><NavIcon name={icon} />{icon === 'notifications' && <UnreadBadge count={count} />}</span></span>
+            <span className={`flex h-7 w-10 items-center justify-center rounded-xl ${active ? 'bg-inset' : ''}`}><span className="relative block">{icon === 'profile' && userId ? <AccountPicture key={userId} userId={userId} icon={<NavIcon name={icon} />} /> : <NavIcon name={icon} />}{icon === 'notifications' && <UnreadBadge count={count} />}</span></span>
             <span className="h-[18px] overflow-hidden whitespace-nowrap leading-[18px] transition-[height,opacity] duration-[180ms] group-data-[compact=true]:h-0 group-data-[compact=true]:opacity-0 motion-reduce:transition-none">{label}</span>
           </Link>;
         })}
