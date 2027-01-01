@@ -40,6 +40,7 @@ test('signup confirmation and login errors are visible (mock Auth)', async ({ pa
   await page.getByLabel('Name', { exact: true }).fill('Test Traveler');
   await page.getByLabel('Email', { exact: true }).fill('test@example.com');
   await page.getByLabel('Password', { exact: true }).fill('testing-password');
+  await page.getByLabel('Confirm password', { exact: true }).fill('testing-password');
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toBeVisible();
   await page.getByRole('button', { name: 'Already have an account? Log in', exact: true }).click();
