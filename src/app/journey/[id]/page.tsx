@@ -1,6 +1,7 @@
 import { getJourneyLineage } from '@/lib/journey/lineage-queries';
 import { JourneyOriginSection, InspiredJourneys } from '@/components/journey/journey-lineage';
 import { OwnerActions } from '@/components/journey/owner-actions';
+import { ReportJourney } from '@/components/journey/report-journey';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getJourneyDetail } from "@/lib/journey/detail";
@@ -51,6 +52,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     {lineage.source && <JourneyOriginSection source={lineage.source} root={lineage.root}/>}
     <InspiredJourneys journeys={lineage.inspired}/>
     <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-12 items-center self-start rounded-full bg-inset px-6 text-sm font-semibold text-accent">More journeys {destination ? `through ${destination.name}` : "to explore"} ↗</Link>
+    {journey.status === 'published' && journey.creatorId && !owner && <ReportJourney id={id} creatorName={journey.creatorName} signedIn={!!journey.viewerId}/>}
   </>}/>
   <article className="hidden space-y-8 wide:block">
     {publicRow && !publicRow.is_demo && siteUrl('/') && <JsonLd data={{ '@context': 'https://schema.org', '@type': 'CreativeWork',

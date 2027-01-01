@@ -7,7 +7,7 @@ const users=new Map([owner,other,fresh].map((id,index)=>[id,{ id,aud:'authentica
 const profiles=new Map([owner,other,fresh].map((id,index)=>[id,{ id,username:index===2 ? 'new_creator' : index ? 'traveler_b' : 'creator_a',display_name:index===2 ? 'New Traveler' : index ? 'Test Traveler' : 'Test Creator',bio:'',avatar_path:null }]));
 const journeys=new Map(),tracks=new Map(),objects=new Map(),likes=new Set(),saves=new Set();
 // Buddy requests, and buddy and app notifications. Seeded per test through /__test/connections and reset after it.
-const requests=new Map(),notifications=new Map();
+const requests=new Map(),notifications=new Map(),reports=[];
 const newestFirst=(a,b)=>b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 function connectionSummary(actor,target) {
   const all=[...requests.values()],pair=all.filter(r=>(r.sender===actor && r.recipient===target) || (r.sender===target && r.recipient===actor));
@@ -46,6 +46,20 @@ const server=http.createServer(async(request,response)=>{
       for (const n of body.notifications || []) notifications.set(n.id,{ ...notifications.get(n.id),...n });
     }
     return json({ requests:[...requests.values()],notifications:[...notifications.values()] });
+  }
+  // Test-only: GET shows the reports, DELETE clears them.
+  if (url.pathname==='/__test/reports') { if (request.method==='DELETE') reports.length=0; return json(reports); }
+  if (url.pathname==='/rest/v1/rpc/report_content') {
+    if (!uid) return json({ code:'42501',message:'permission denied' },401);
+    const j=journeys.get(body.target_id);
+    if (body.kind!=='journey' || !['spam','harassment','inappropriate','other'].includes(body.reason) || body.details?.length>500) return json({ code:'22023',message:'Invalid report' },400);
+    if (j?.status!=='published') return json({ code:'42501',message:'Content unavailable' },403);
+    if (j.user_id===uid) return json({ code:'22023',message:'Cannot report yourself' },400);
+    if (!reports.some(r=>r.reporter===uid && r.target===j.id)) {
+      if (reports.filter(r=>r.reporter===uid).length>=10) return json({ code:'54000',message:'Too many reports. Please try later.' },500);
+      reports.push({ reporter:uid,target:j.id,reason:body.reason,details:body.details ?? null });
+    }
+    return json({ reported:true });
   }
   const unreadOf=id=>[...notifications.values()].filter(n=>n.recipient===id && n.readAt===null).length;
   if (['list_notifications','get_unread_notifications','mark_notifications_read'].some(name=>url.pathname===`/rest/v1/rpc/${name}`)) {
