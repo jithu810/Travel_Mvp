@@ -18,6 +18,10 @@ Existing environment variables in ignored `.env.local`: `NEXT_PUBLIC_SUPABASE_UR
 
 Sign-up and reset share `new-password-fields.tsx`. The rules are at least 8 characters, at most 72 bytes (the limit of Supabase's password hash) and a matching confirmation; the strength guide never blocks.
 
+## Google login
+
+Login and sign-up share `google-button.tsx`. It opens Google through Supabase and returns to `/auth/callback?from=google&next=…`, which finishes the PKCE exchange in the same browser. A cancelled or failed login returns to `/login?error=google` and keeps `next`. Supabase needs the Google provider and the site on the redirect allow list with a wildcard (`https://www.journeycreator.site/**`), because the query string counts in the match; Google Cloud needs the project's `/auth/v1/callback`. The Google name is not copied to the public profile.
+
 ## Manual verification
 
 1. Open `/login`, select Sign up, enter name/email/password (at least eight characters). With confirmation enabled, verify the confirmation notice, then open the latest confirmation email. Production template: press the button on `/confirm-email`, see `/email-confirmed`, then log in. Standard template: use the same browser and confirm the profile page opens. If confirmation is disabled, signup signs in immediately.
@@ -34,7 +38,7 @@ Verification: TypeScript, lint and production build passed. All 22 desktop/mobil
 
 `next.config.ts` explicitly allows `192.168.1.4` for Next.js development assets and HMR. This setting does not change production behavior or API CSRF checks. If this machine's IP changes, update that exact hostname rather than allowing all origins. Restart `npm run dev` after changing it.
 
-Email/password login does not use an authentication redirect URL. Cookies are scoped to each host, so log in separately on localhost and the LAN IP. For signup email confirmation on the LAN, also allow `http://192.168.1.4:3000/auth/callback` in Supabase's redirect URLs. Google OAuth is not required.
+Email/password login does not use an authentication redirect URL. Cookies are scoped to each host, so log in separately on localhost and the LAN IP. For signup email confirmation on the LAN, also allow `http://192.168.1.4:3000/auth/callback` in Supabase's redirect URLs. Google login on the LAN needs `http://192.168.1.4:3000/**` on the allow list.
 
 With the development server running on port 3000, run `npx playwright test --config playwright.auth-dev.config.ts` to test both origins. Login/session tests use intercepted Auth responses, not real user credentials.
 

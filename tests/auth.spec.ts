@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { safeNext } from '../src/lib/auth/redirect';
 
 test('return destinations stay inside the application', () => {
-  expect(safeNext('/create')).toBe('/create');
-  for (const value of ['https://example.com', '//example.com', '/\\example.com', undefined]) expect(safeNext(value)).toBe('/profile');
+  for (const value of ['/create', '/explore?q=a b&x=1#part', '/journey/ab%20c']) expect(safeNext(value)).toBe(value);
+  for (const value of ['https://example.com', '//example.com', '/\\example.com', '/\t/example.com', '/\n/example.com', '/\r/example.com', '/\u0000x', undefined]) expect(safeNext(value)).toBe('/profile');
 });
 
 test('private pages require login while discovery stays public', async ({ page }) => {
@@ -30,12 +30,9 @@ test('signup confirmation and login errors are visible (mock Auth)', async ({ pa
   await page.getByRole('button', { name: 'New to Journey? Sign up', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Create an account.' })).toBeVisible();
   const google = page.getByRole('button', { name: 'Continue with Google', exact: true });
-  await expect(google).toBeDisabled();
+  await expect(google).toBeEnabled();
   await expect(google).toHaveAttribute('type', 'button');
-  await expect(page.getByText('Google sign-up is not available yet.')).toBeVisible();
-  await google.evaluate(button => (button as HTMLButtonElement).click());
-  await expect(page.getByRole('status')).toHaveCount(0);
-  await expect(page).toHaveURL('/login');
+  await expect(page.getByText('Google sign-up is not available yet.')).toHaveCount(0);
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('minlength', '8');
   await page.getByLabel('Name', { exact: true }).fill('Test Traveler');
   await page.getByLabel('Email', { exact: true }).fill('test@example.com');
@@ -44,7 +41,7 @@ test('signup confirmation and login errors are visible (mock Auth)', async ({ pa
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toBeVisible();
   await page.getByRole('button', { name: 'Already have an account? Log in', exact: true }).click();
-  await expect(google).toHaveCount(0);
+  await expect(google).toBeEnabled();
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Invalid login credentials' })).toBeVisible();
   await expect(page).toHaveURL('/login');
