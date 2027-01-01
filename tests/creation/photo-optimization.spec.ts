@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import sharp from 'sharp';
 import { selectEditorDestination } from '../fixtures/editor-destination';
 
+const builderOnly = 'Website builder only: phones use the app-like editor, covered in phone-create.spec.ts.';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 async function authenticate(context: BrowserContext) {
   const user = { id: '10000000-0000-0000-0000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'creator@example.com', app_metadata: { provider: 'email' }, user_metadata: {} };
@@ -10,6 +11,7 @@ async function authenticate(context: BrowserContext) {
 }
 
 test('camera-sized cover and GPS stop use the secure pipeline, preserve metadata and remain editable after refresh', async ({ page, context }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context);
   // WebKit's automation request body omits binary multipart parts. Inspect the
   // actual browser FormData before sending, then continue the real secured POST.
@@ -77,6 +79,7 @@ test('camera-sized cover and GPS stop use the secure pipeline, preserve metadata
 });
 
 test('invalid photos do not upload and non-JSON hosting errors are friendly and retryable', async ({ page, context }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context); await page.goto('/create');
   await page.getByLabel('Journey title', { exact: true }).fill('Retry safely');
   await selectEditorDestination(page, 'varkala'); await page.getByRole('button', { name: /Solo/ }).click();

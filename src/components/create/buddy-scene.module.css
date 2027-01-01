@@ -1,0 +1,36 @@
+.box { align-self: center; flex: none; width: 296px; height: 128px; margin: auto 0; }
+.scene { position: relative; width: 296px; height: 128px; transform-origin: top left; }
+.path { position: absolute; left: 38px; top: 111px; width: 220px; height: 2px; border-radius: 2px; background: #849cc9; opacity: .75; }
+.pin { position: absolute; top: 102px; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #abc8f3; border-radius: 50%; background: #15243d; }
+.pin::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #b5cfff; }
+.speech { position: absolute; inset: 0 0 auto; display: flex; }
+.speech b { padding: 4px 12px; border-radius: 14px; background: #f4f7ff; color: #15243d; font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+.buddy { position: absolute; left: -36px; top: 40px; width: 72px; height: 72px; transition: transform 0ms linear; }
+.clip { position: absolute; inset: 0; background-repeat: no-repeat; opacity: 0; }
+.on { opacity: 1; }
+.flip { transform: scaleX(-1); }
+.idle { background-image: url(/images/app/buddy-idle.webp); background-size: 400% 400%; }
+.walk { background-image: url(/images/app/buddy-walk.webp); background-size: 800% 100%; }
+.run { background-image: url(/images/app/buddy-run.webp); background-size: 800% 100%; }
+.wave { background-image: url(/images/app/buddy-wave.png); background-size: 400% 200%; }
+.camera { background-image: url(/images/app/buddy-camera.webp); background-size: 400% 200%; }
+.idle.on { animation: column 1s steps(4) infinite, row 4s steps(4) infinite; }
+.walk.on { animation: strip .8s steps(8) infinite; }
+.run.on { animation: strip .667s steps(8) infinite; }
+.wave.on, .camera.on { animation: once 2s step-end both; }
+@keyframes column { to { background-position-x: 133.333%; } }
+@keyframes row { to { background-position-y: 133.333%; } }
+@keyframes strip { to { background-position-x: 114.2857%; } }
+@keyframes once {
+  0% { background-position: 0 0; } 12.5% { background-position: 33.333% 0; } 25% { background-position: 66.667% 0; } 37.5% { background-position: 100% 0; }
+  50% { background-position: 0 100%; } 62.5% { background-position: 33.333% 100%; } 75% { background-position: 66.667% 100%; } 87.5%, 100% { background-position: 100% 100%; }
+}
+/* The photo pops up just after the camera flash. */
+.picture { position: absolute; left: 184px; top: 42px; width: 50px; height: 48px; padding: 4px 4px 9px; border-radius: 5px; background: #fff; transform: rotate(6deg); animation: snap .32s 1.15s ease-out both; }
+@keyframes snap { from { opacity: 0; transform: scale(0) rotate(6deg); } }
+.sky { position: relative; height: 100%; overflow: hidden; border-radius: 2px; background: #7db7f0; }
+.sun { position: absolute; right: 6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #ffd36b; }
+.hill { position: absolute; left: -6px; bottom: -18px; width: 42px; height: 32px; border-radius: 21px; background: #3f9a6e; }
+/* Short phones keep a smaller scene so the first-stop card stays in reach. */
+@media (max-height: 719px) { .box { width: 183.5px; height: 79.4px; } .scene { transform: scale(.62); } }
+@media (prefers-reduced-motion: reduce) { .clip.on, .picture { animation: none; } .buddy { transition: none; } }

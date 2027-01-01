@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/env';
 import { safeNext } from '@/lib/auth/redirect';
 import { newPasswordProblem } from '@/lib/auth/password';
-import { NewPasswordFields } from './new-password-fields';
+import { CurrentPasswordField, NewPasswordFields } from './new-password-fields';
 import { GoogleButton } from './google-button';
 import Link from 'next/link';
 import styles from './auth-signup.module.css';
@@ -60,7 +60,7 @@ export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogi
     {signup
       ? <NewPasswordFields password={password} confirmation={confirmation} onPassword={setPassword} onConfirmation={setConfirmation}/>
       : <div>
-        <label className="block text-sm font-medium">Password<input name="password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>
+        <CurrentPasswordField password={password} onPassword={setPassword}/>
         <Link href="/forgot-password" className={`${phone.forgot} -mb-3 ml-auto flex min-h-11 w-fit items-center text-sm font-medium text-accent underline underline-offset-4`}>Forgot password?</Link>
       </div>}
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
