@@ -7,7 +7,7 @@ import { getSupabaseConfig } from '@/lib/env';
 import { safeNext } from '@/lib/auth/redirect';
 import { newPasswordProblem } from '@/lib/auth/password';
 import { NewPasswordFields } from './new-password-fields';
-import Image from 'next/image';
+import { GoogleButton } from './google-button';
 import Link from 'next/link';
 import styles from './auth-signup.module.css';
 import phone from './phone-auth.module.css';
@@ -66,13 +66,7 @@ export function AuthForm({ next = '/profile', onLogin }: { next?: string; onLogi
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     {message && <p role="status" className="text-sm text-accent">{message}</p>}
     <button disabled={busy} className={`${phone.submit} min-h-12 w-full rounded-full bg-brand text-sm font-semibold text-white disabled:opacity-60`}>{busy ? 'Please wait…' : signup ? 'Sign up' : 'Log in'}</button>
-    {signup && <div className={styles.googleOption}>
-      <button type="button" disabled className={styles.googleButton} aria-describedby="google-signup-unavailable">
-        <Image src="/images/google-g.png" alt="" width={24} height={24} unoptimized />
-        Continue with Google
-      </button>
-      <p id="google-signup-unavailable">Google sign-up is not available yet.</p>
-    </div>}
+    <GoogleButton next={next} disabled={busy}/>
     <p className={`${phone.phoneOnly} ${phone.terms}`}>By continuing you agree to the <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
     <button type="button" disabled={busy} onClick={() => { setSignup(!signup); setConfirmation(''); setError(''); setMessage(''); }} className={`${phone.switch} min-h-11 w-full text-sm underline underline-offset-4`}>{signup ? 'Already have an account? Log in' : 'New to Journey? Sign up'}</button>
   </form>;
