@@ -1,12 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { CreatorAvatar } from './creator-avatar';
 import { useJourneyActions, type JourneyActionProps } from './use-journey-actions';
+import { PickStops, RemixChoices } from './pick-stops';
+import { StopArt } from './stop-art';
+import { travelHref } from '@/lib/journey/pick-stops';
 import { orderedStops } from '@/lib/journey/map-data';
 import type { JourneyStop } from '@/lib/journey/types';
 import { useIsPhone } from '@/lib/use-phone';
@@ -25,14 +27,6 @@ function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {
     share: 'M12 15V4m-4 4 4-4 4 4M5 13v7h14v-7',
   }[name];
   return <svg width="24" height="24" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
-}
-
-/** A stop's own photo, or its number. Never a stand-in photo of somewhere else. */
-function StopArt({ stop, number, hidden = false }: { stop: JourneyStop; number: number; hidden?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  return <span className={styles.art}>{stop.photo && !failed
-    ? <Image src={stop.photo} alt={hidden ? '' : `${stop.name} photo`} fill sizes="100vw" draggable={false} unoptimized={stop.photo.startsWith('https:')} onError={() => setFailed(true)} className="object-cover" />
-    : <span aria-hidden="true" className={styles.number}>{number}</span>}</span>;
 }
 
 function Panel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -84,13 +78,19 @@ export type PhoneJourneyProps = {
 export function PhoneJourney({ action, stops, creator, source, about }: PhoneJourneyProps) {
   const router = useRouter();
   const isPhone = useIsPhone();
-  const sorted = useMemo(() => orderedStops(stops), [stops]);
+  const all = useMemo(() => orderedStops(stops), [stops]);
+  // The stops picked for this trip. The same map and cards then show only those, as in the app.
+  const [trip, setTrip] = useState<string[] | null>(null);
+  const sorted = useMemo(() => trip ? all.filter(item => trip.includes(item.id)) : all, [all, trip]);
   const [position, setIndex] = useState(0);
   const [fitVersion, setFitVersion] = useState(0);
-  const [panel, setPanel] = useState<'about' | 'story' | null>(null);
+  const [panel, setPanel] = useState<'about' | 'story' | 'remix' | 'pick' | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const leaving = useRef<Animation | null>(null);
   const press = useRef<{ x: number; y: number; dx: number; swiping: boolean } | null>(null), swiped = useRef(false);
+  const start = useRef<HTMLAnchorElement>(null), toStart = useRef(false);
+  // The button that opened the picker is gone, or has become Remove.
+  useEffect(() => { if (toStart.current) start.current?.focus({ preventScroll: true }); toStart.current = false; }, [trip]);
   const count = sorted.length, index = Math.min(position, Math.max(0, count - 1)), stop = sorted[index];
 
   useLayoutEffect(() => {
@@ -133,6 +133,13 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   // The click that ends a swipe must not open the story.
   function click(event: MouseEvent) { if (swiped.current && event.detail !== 0) { event.preventDefault(); event.stopPropagation(); } swiped.current = false; }
 
+  // Other stops, other cards: a card still flying off must not decide which one comes next.
+  function showTrip(ids: string[] | null, next = 0) {
+    leaving.current?.cancel(); leaving.current = null;
+    if (card.current) card.current.style.transform = '';
+    toStart.current = !!ids && (!trip || panel === 'pick' || ids.length === 1);
+    setTrip(ids); setIndex(next); setPanel(null);
+  }
   const select = (id: string) => { const next = sorted.findIndex(item => item.id === id); if (next >= 0) setIndex(next); };
   const name = <><CreatorAvatar name={creator.name} src={creator.avatar} /><span>{creator.name}</span></>;
   const steps = <div className={styles.progress}>
@@ -143,10 +150,10 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   const screen = (actions: Actions | null) => <>
     <div className={styles.body}>
       <div className={styles.map}>
-        {isPhone && <PhoneJourneyMap stops={stops} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} buddy />}
+        {isPhone && <PhoneJourneyMap stops={sorted} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} buddy />}
         <div className={styles.shade} />
         <div className={styles.top}>
-          <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push('/discover'); }}><span><Icon name="back" /></span></button>
+          <button type="button" aria-label={trip ? 'Back to the whole journey' : 'Go back'} onClick={() => { if (trip) showTrip(null); else if (window.history.length > 1) router.back(); else router.push('/discover'); }}><span><Icon name="back" /></span></button>
           {/* Not an h1 tag: the website layout in the same document already has it. */}
           <p role="heading" aria-level={1} className={styles.title}>{action.title}</p>
           <button type="button" aria-label="Show the whole journey on the map" onClick={() => setFitVersion(version => version + 1)}><span><Icon name="fit" /></span></button>
@@ -167,7 +174,8 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
             </button> : <div className={styles.caption}><strong>Places still to come</strong><span className={styles.text}>The creator has not added stops yet.</span></div>}
             <div className={styles.foot}>
               {creator.username ? <Link href={`/profile/${encodeURIComponent(creator.username)}`} aria-label={`View creator profile: ${creator.name}`} className={styles.creator}>{name}</Link> : <span className={styles.creator}>{name}</span>}
-              {action.isPublic && <button type="button" disabled={!actions || actions.disabled} onClick={() => actions?.act('copy')}>Remix</button>}
+              {trip ? count > 1 && stop && <button key="remove" type="button" aria-label={`Remove ${stop.name} from this trip`} onClick={() => showTrip(trip.filter(id => id !== stop.id), Math.min(index, count - 2))}>Remove</button>
+                : action.isPublic && <button key="remix" type="button" disabled={!actions || !count && actions.disabled} onClick={() => { if (count) setPanel('remix'); else actions?.act('copy'); }}>Remix</button>}
               <button type="button" aria-label="About this journey" onClick={() => setPanel('about')}>About</button>
             </div>
           </div>
@@ -175,14 +183,17 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
       </section>
     </div>
     <div className={styles.start}>
-      {source && <Link prefetch={false} href={`/journey/${source.id}`} className={styles.credit}><span>Remixed from {source.title}</span></Link>}
-      {action.isPublic ? <a href={`/travel/${encodeURIComponent(action.id)}`}>Start Journey →</a> : <Link href={`/create?draft=${encodeURIComponent(action.id)}`}>Private draft · Continue editing →</Link>}
+      {trip && <div className={styles.trip}><p role="status">Your trip · {count} of {all.length} stops</p><button type="button" onClick={() => setPanel('pick')}>Pick again</button></div>}
+      {source && !trip && <Link prefetch={false} href={`/journey/${source.id}`} className={styles.credit}><span>Remixed from {source.title}</span></Link>}
+      {action.isPublic ? <a ref={start} href={travelHref(action.id, sorted.map(item => item.id), all.length)}>{trip ? `Start with ${count} ${count === 1 ? 'stop' : 'stops'} →` : 'Start Journey →'}</a> : <Link href={`/create?draft=${encodeURIComponent(action.id)}`}>Private draft · Continue editing →</Link>}
     </div>
+    {panel === 'remix' && actions && <Panel title="Make this journey yours" onClose={() => setPanel(null)}><RemixChoices onPick={() => setPanel('pick')} copyDisabled={actions.disabled} onCopy={() => { setPanel(null); actions.act('copy'); }} /></Panel>}
   </>;
 
   return <div data-phone-screen className={styles.screen}>
     {isPhone ? <Live action={action}>{screen}</Live> : screen(null)}
     {isPhone && panel === 'about' && <Panel title="About this journey" onClose={() => setPanel(null)}>{about}</Panel>}
+    {isPhone && panel === 'pick' && <Panel title="Pick stops" onClose={() => setPanel(null)}><PickStops stops={all} onDone={ids => showTrip(ids)} /></Panel>}
     {isPhone && panel === 'story' && stop && <Panel title={`Stop ${index + 1} of ${count}`} onClose={() => setPanel(null)}>
       {stop.photo && <div className={styles.storyPhoto}><StopArt key={stop.id} stop={stop} number={index + 1} /></div>}
       <div className="space-y-2 break-words">

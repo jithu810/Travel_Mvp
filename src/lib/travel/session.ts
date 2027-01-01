@@ -25,6 +25,15 @@ export function transitionTravel(session: TravelSession, event: TravelEvent, now
   return { ...session, status, completedIds, updatedAt: now };
 }
 
+/** This tab's trip on the same journey with other stops: another choice, or the creator has changed the journey since. */
+export function otherTravelSession(raw: string, journeyId: string, stopIds: string[], now = Date.now()): TravelSession | null {
+  try {
+    const ids: unknown = JSON.parse(raw)?.stopIds;
+    if (!Array.isArray(ids) || JSON.stringify(ids) === JSON.stringify(stopIds)) return null;
+    return restoreTravelSession(raw, journeyId, ids, now);
+  } catch { return null; }
+}
+
 export function restoreTravelSession(raw: string, journeyId: string, stopIds: string[], now = Date.now()): TravelSession | null {
   try {
     const value = JSON.parse(raw) as TravelSession;
