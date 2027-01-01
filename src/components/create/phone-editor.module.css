@@ -92,8 +92,8 @@
 .sheetHead button { flex: none; width: 48px; height: 48px; border-radius: 22px; background: #1c2d46; font-size: 28px; }
 .sheetBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 14px; }
 .sheetBody > * + * { margin-top: 12px; }
-/* A footer with messages scrolls rather than squeezing the fields away on short screens. */
-.sheetFoot { flex: 0 1 auto; max-height: 45%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid #3e526f; }
+/* Never shrinks, or a long form hides the button. Long messages scroll instead. */
+.sheetFoot { flex: none; max-height: 42dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid #3e526f; }
 .sheetFoot:empty { display: none; }
 .note { font-size: 13px; line-height: 19px; color: #b5c3d8; }
 .fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
