@@ -51,7 +51,7 @@ test('signup confirmation and login errors are visible (mock Auth)', async ({ pa
 
 test('login cookies survive refresh and logout clears them (mock Auth)', async ({ page, context }, info) => {
   // Phones hide the website header on Explore; their Logout is checked in home-shell.spec.ts.
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   await page.goto('/login?next=/explore');
   test.skip(await page.getByLabel('Email', { exact: true }).count() === 0, 'Unconfigured preview has no Auth form.');
   const user = { id: '10000000-0000-0000-0000-000000000099', aud: 'authenticated', role: 'authenticated', email: 'test@example.com', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { display_name: 'Test Traveler' }, created_at: new Date().toISOString() };

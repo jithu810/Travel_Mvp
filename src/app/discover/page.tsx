@@ -46,7 +46,7 @@ export default async function HomePage() {
   return <>
     {/* Phones get the mobile app's Home; wider screens keep the website layout. */}
     <PhoneHome journeys={shared} signedIn={!!viewerId} error={!!result.error} />
-    <div className="hidden space-y-14 md:block">
+    <div className="hidden space-y-14 wide:block">
     <section aria-labelledby="home-heading" className="relative">
       <div className="relative h-[320px] overflow-hidden rounded-[1.75rem] bg-inset sm:h-[400px] lg:h-[420px]">
         <TravelImage src="/images/varkala.jpg" alt="Coastal travel inspiration for Varkala" sizes="(max-width: 1200px) 100vw, 1100px" priority />

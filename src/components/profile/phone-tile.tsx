@@ -9,7 +9,7 @@ export function PhoneTile({ journey }: { journey: Journey }) {
   const days = journey.durationDays, stops = journey.stops.length;
   return <Link href={`/journey/${journey.id}`} prefetch={false} data-testid="phone-profile-tile" className={styles.tile}
     aria-label={`Open journey: ${journey.title}, ${journey.destinationName || 'Journey'}, ${journeyFacts({ days, stops })}`}>
-    <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 34vw, 1px" />
+    <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 34vw, (max-width: 1023px) and (orientation: portrait) 25vw, 1px" />
     <span className={styles.caption}>
       <strong>{journey.title}</strong>
       <span className={styles.facts}>

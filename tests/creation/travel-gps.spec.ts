@@ -32,7 +32,7 @@ test('GPS five-stop journey lifecycle, ordered arrivals, fresh refresh and map p
     await page.setViewportSize({ width: info.project.name === 'mobile' ? 360 : 1440, height: info.project.name === 'mobile' ? 800 : 1000 });
     await page.goto('/explore');
     expect((await gpsCounts(page)).watches).toBe(0);
-    if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website journey sections; Travel Mode is checked at phone size.
+    if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); // Website journey sections; Travel Mode is checked at phone size.
     await page.goto(`/journey/${id}`);
     expect((await gpsCounts(page)).watches).toBe(0);
     await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();

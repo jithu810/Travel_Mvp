@@ -44,7 +44,7 @@ async function mockPlaces(page:Page) {
 const photo={ name:'photo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=','base64') };
 
 // Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
-test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); });
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); });
 
 test('two-user social loop, published owner edits, profiles, private saved state and independent deletion',async({ page,context,browser },testInfo)=>{
 

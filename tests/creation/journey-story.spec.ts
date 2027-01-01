@@ -12,7 +12,7 @@ const stops = [
 ];
 
 // Phones show the app-like journey page (phone-journey.spec.ts); a touch tablet keeps the website sections.
-test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); });
+test.beforeEach(async ({ page }, info) => { if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); });
 
 test('published story preserves order, photos, days, map selection and public privacy', async ({ page, request }, info) => {
   test.setTimeout(90000);

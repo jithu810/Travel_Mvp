@@ -52,7 +52,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     <InspiredJourneys journeys={lineage.inspired}/>
     <Link href={destination ? `/destination/${journey.destinationSlug}` : "/explore"} className="inline-flex min-h-12 items-center self-start rounded-full bg-inset px-6 text-sm font-semibold text-accent">More journeys {destination ? `through ${destination.name}` : "to explore"} ↗</Link>
   </>}/>
-  <article className="hidden space-y-8 md:block">
+  <article className="hidden space-y-8 wide:block">
     {publicRow && !publicRow.is_demo && siteUrl('/') && <JsonLd data={{ '@context': 'https://schema.org', '@type': 'CreativeWork',
       name: publicRow.title, description: plainDescription(publicRow.description || '', 'A shared travel journey.'),
       url: siteUrl(`/journey/${encodeURIComponent(id)}`), image: seoImage(publicRow.cover_image_path),

@@ -8,7 +8,7 @@ const goa = '/explore?destination=Goa&label=Goa%2C+India&mapbox=test-goa&lat=15.
 test('real world globe, grouped marker preview, destination/filter history and public detail', async ({ page, request }, info) => {
   test.setTimeout(90000);
   // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

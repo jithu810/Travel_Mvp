@@ -79,7 +79,7 @@ test('phone profile works like the app: header card, three-column tiles, drafts 
     await page.getByRole('link', { name: 'Published', exact: true }).click(); await expect(tiles.first()).toBeVisible();
 
     // Wider screens keep the website layout.
-    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.setViewportSize({ width: 1024, height: 1180 });
     await expect(tiles.first()).toBeHidden(); await expect(page.getByTestId('journey-card').first()).toBeVisible();
     await expect(page.locator('header[data-site-chrome]')).toBeVisible();
     expect(errors).toEqual([]);

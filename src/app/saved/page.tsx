@@ -14,7 +14,7 @@ export default async function SavedPage() {
   return <>
     {/* Phones get the mobile app's tiles; wider screens keep the website layout. */}
     <PhoneSaved journeys={journeys} empty={empty} />
-    <div className="hidden md:block">
+    <div className="hidden wide:block">
       <PageHeading eyebrow="Saved" title="For the road ahead." description="Published journeys you want to return to."/>
       {journeys.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{journeys.map(journey => <JourneyCard key={journey.id} journey={journey} removable/>)}</div> : empty}
     </div>

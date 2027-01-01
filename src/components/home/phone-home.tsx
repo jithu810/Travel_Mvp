@@ -142,7 +142,7 @@ export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourne
     setDrag(null);
   }
 
-  return <div ref={screen} className={`${styles.screen} md:hidden`}>
+  return <div ref={screen} className={`${styles.screen} wide:hidden`}>
     <h1 className="sr-only">Explore journeys</h1>
     {isPhone && <PhoneGlobe journey={selected} bottom={expanded ? heights.collapsed : settled} worldVersion={worldVersion} onOpen={open} />}
     <div className={styles.shade} />
@@ -167,7 +167,7 @@ export function PhoneHome({ journeys, signedIn, error }: { journeys: PhoneJourne
         {!journeys.length ? <p className={styles.empty}>{error ? 'A small detour. Tap Refresh to try again.' : 'The next story is still to come. No public journeys yet.'}</p>
           : expanded ? <div data-navigation-scroll className={styles.grid} style={{ paddingBottom: clearance }}>
             <div className={styles.tiles}>{journeys.slice(0, visible).map(journey => <Link key={journey.id} href={`/journey/${journey.id}`} prefetch={false} aria-label={label(journey)} className={styles.tile}>
-              <TravelImage src={journey.cover} alt="" sizes="34vw" />
+              <TravelImage src={journey.cover} alt="" sizes="(max-width: 767px) 34vw, 25vw" />
               <span className={styles.caption}><strong>{journey.title}</strong><span>{journey.destination}</span><Facts journey={journey} /></span>
             </Link>)}</div>
             {visible < journeys.length ? <button type="button" onClick={() => setVisible(value => value + 24)} className={styles.more}>More journeys</button> : <p className={styles.end}>You’re up to date with recent journeys.</p>}
