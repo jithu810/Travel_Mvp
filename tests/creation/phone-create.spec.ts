@@ -400,6 +400,13 @@ test.describe('phone Create', () => {
     // The card picture itself is not checked: the fixture serves http URLs, which the image optimizer refuses.
     await page.getByRole('button', { name: 'Edit stop 1: Photo spot' }).click();
     await expect(sheet(page, 'Edit stop').getByRole('button', { name: 'Remove photo' })).toBeVisible();
+    // A long form must not squeeze the footer: the whole Save button and its hint stay on screen.
+    for (const [width, height] of [[393, 697], [390, 664], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await expect(button(page, 'Save stop')).toBeInViewport({ ratio: 1 });
+      await expect(editing.getByText('Saves this stop and all current journey changes privately.')).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath(`stop-sheet-${width}x${height}.png`) });
+    }
   });
 
   test('privacy: a moved or removed stop leaves no old point in the destination; a chosen one stays', async ({ page, context, request }) => {

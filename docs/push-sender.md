@@ -300,10 +300,13 @@ uses them. Record the back-out in the migration history.
 |---|---|---|---|
 | `buddy_request` | `buddy-requests` ("Buddy requests") | high | "Buddy request" / "`<name>` wants to be your travel buddy." |
 | `buddy_accepted` | `buddy-requests` | high | "Buddy request accepted" / "`<name>` accepted your buddy request." |
-| `announcement` | `news-updates` ("News and updates") | normal | the announcement's own title and body |
+| `announcement` | `news` ("News and updates") | high | the announcement's own title and body |
 
 - **A channel missing on the phone means the message is not shown.** Create both channels before registering the
   token, at every start. Never rename the ids.
+- Both channels have high importance, so messages drop down as a banner. An app cannot raise the importance of a channel
+  that is already on the phone: that needs a new id. `news` replaced `news-updates` (normal importance) in January 2027.
+  Install an app build that creates `news` before deploying a sender that uses it.
 - `data.url` is `/notifications`, except for an announcement whose link is exactly `/journey/<lower-case uuid>`:
   then it is that link. No other link is put in the payload; it is followed from the list.
 - An app version that follows `data.url` must accept only those two shapes and open `/notifications` for anything

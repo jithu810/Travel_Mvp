@@ -26,7 +26,7 @@ const KINDS = {
     title: () => 'Buddy request accepted', body: (item) => `${cleanName(item.name)} accepted your buddy request.`,
   },
   announcement: {
-    type: 'announcement', channelId: 'news-updates', priority: 'normal',
+    type: 'announcement', channelId: 'news', priority: 'high',
     title: (item) => item.title, body: (item) => item.body,
   },
 };
