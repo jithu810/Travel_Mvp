@@ -2,6 +2,7 @@
 import { useRef,useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreatorAvatar } from '@/components/journey/creator-avatar';
+import { accountPictureChanged } from '@/lib/profile/account-picture';
 import { type ProfileInput,validateProfile } from '@/lib/profile/validation';
 import { optimizeJourneyImage,journeyPhotoAccept } from '@/lib/journey/optimize-image';
 const field='mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3';
@@ -23,7 +24,7 @@ export function ProfileForm({ initial,avatar }: { initial:ProfileInput; avatar:s
     event.preventDefault(); setError(''); setMessage('');
     if (!validateProfile(form)) { setError('Check your name, username and bio.'); return; }
     setBusy(true);
-    try { const response=await fetch('/api/profile',{ method:'PATCH',headers:{ 'Content-Type':'application/json' },body:JSON.stringify(form) }); const data=await response.json(); if (!response.ok) throw new Error(data.error); router.push(`/profile/${data.username}?updated=1`); router.refresh(); }
+    try { const response=await fetch('/api/profile',{ method:'PATCH',headers:{ 'Content-Type':'application/json' },body:JSON.stringify(form) }); const data=await response.json(); if (!response.ok) throw new Error(data.error); accountPictureChanged(); router.push(`/profile/${data.username}?updated=1`); router.refresh(); }
     catch(cause) { setError(cause instanceof Error ? cause.message : 'Please try again.'); }
     finally { setBusy(false); }
   }}><fieldset disabled={busy} className="space-y-5"><CreatorAvatar name={form.display_name || form.username || 'Traveler'} src={preview}/>
