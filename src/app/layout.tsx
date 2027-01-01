@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from 'next/link';
 import { SiteFrame } from "@/components/ui/site-frame";
+import { LoadingBar } from "@/components/ui/loading-bar";
 import "./globals.css";
 import { body, display } from "@/fonts";
 import { getSiteUrl } from '@/lib/seo/site';
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-4">
           Skip to content
         </a>
+        <Suspense><LoadingBar /></Suspense>
         <SiteFrame footer={<footer className="mx-auto max-w-6xl px-5 pt-8 pb-28 text-sm text-muted sm:px-8 wide:pb-8">
           <p>Journey Buddy · Places are only part of the story.</p>
           <nav aria-label="Support and legal" className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
