@@ -110,11 +110,13 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   useLayoutEffect(() => {
     if (arrived && !still()) body.current?.animate([{ transform: `translateY(${arrived * 24}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
   }, [arrived]);
+  // Leaving stops the wait, as this page stays until the next one is ready. It starts again if that one did not open.
+  const mapWait = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    if (!arrived) return;
-    const timer = setTimeout(() => { clearArrival(action.id); setShowMap(true); }, MAP_WAIT);
-    return () => clearTimeout(timer);
-  }, [arrived, action.id]);
+    if (!arrived || opening) return;
+    mapWait.current = setTimeout(() => { clearArrival(action.id); setShowMap(true); }, MAP_WAIT);
+    return () => clearTimeout(mapWait.current);
+  }, [arrived, opening, action.id]);
   // On very short screens this page scrolls, and up and down must keep doing that.
   useEffect(() => {
     const element = body.current;
@@ -146,7 +148,7 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
     if (!element || !place || turning.current) return;
     const id = step === 1 ? place.next : place.previous;
     if (!id) { element.style.transform = ''; setNotice(step === 1 ? 'End of these results' : 'First journey in these results'); return; }
-    turning.current = true; setNotice('');
+    turning.current = true; clearTimeout(mapWait.current); setNotice('');
     const open = () => { setArrival(id, step); openJourney(() => router.replace(searchResultHref(id))); };
     if (still()) { open(); return; }
     const away = { transform: `translateY(${-step * 24}%)`, opacity: '0.3' };

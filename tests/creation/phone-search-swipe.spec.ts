@@ -117,3 +117,27 @@ test('with reduced motion the next journey opens without sliding', async ({ page
   await touch(page, 0, -120);
   await expect(title(page)).toHaveText(titles[1]);
 });
+
+test('a journey passed by quickly never creates its map, even when the next one is slow to open', async ({ page, request }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { maps: number };
+    counter.maps = 0;
+    new MutationObserver(changes => { for (const change of changes) for (const node of change.addedNodes) if (node instanceof Element && node.matches('.mapboxgl-canvas-container')) counter.maps++; }).observe(document, { childList: true, subtree: true });
+  });
+  const maps = () => page.evaluate(() => (window as unknown as { maps: number }).maps);
+  const { tiles, titles } = await openSearch(page, request, 4);
+  await tiles.first().click();
+  await expect(title(page)).toHaveText(titles[0]);
+  await expect.poll(maps).toBe(1);
+  await expect(card(page)).toHaveCSS('touch-action', 'none');
+  // Slower than the wait for the map: the page being left is still there when that wait would end.
+  await page.route(url => url.pathname.startsWith('/journey/') && url.searchParams.has('_rsc'), async route => { await new Promise(resolve => setTimeout(resolve, 900)); await route.continue(); });
+  for (const next of [1, 2, 3]) {
+    await touch(page, 0, -120);
+    await expect(title(page)).toHaveText(titles[next]);
+    await expect(card(page)).toHaveCSS('touch-action', 'none');
+  }
+  await expect.poll(maps).toBe(2); // The first journey and the one the swiping stopped at.
+  await page.waitForTimeout(800);
+  expect(await maps()).toBe(2);
+});
