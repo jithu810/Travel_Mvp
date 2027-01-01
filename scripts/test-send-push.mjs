@@ -149,7 +149,7 @@ try {
       const spec = {
         friend_request: ['buddy_request', 'buddy-requests', 'high', 'Buddy request', `${m.name} wants to be your travel buddy.`],
         friend_accepted: ['buddy_accepted', 'buddy-requests', 'high', 'Buddy request accepted', `${m.name} accepted your buddy request.`],
-        announcement: ['announcement', 'news-updates', 'normal', S.title, S.body] }[m.kind];
+        announcement: ['announcement', 'news', 'high', S.title, S.body] }[m.kind];
       const [type, channelId, priority, title, body] = spec;
       return { to: m.token, title, body, channelId, priority, ttl: 86400, tag: m.notificationId,
         data: { v: 1, type, notificationId: m.notificationId, url: '/notifications' } };
