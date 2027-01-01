@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { JourneyMap } from '@/components/map/journey-map';
 import { StopPhoto } from '@/components/journey/stop-photo';
+import { travelHref } from '@/lib/journey/pick-stops';
 import { hasCoordinates, orderedStops } from '@/lib/journey/map-data';
 import type { JourneyDetail, JourneyStop } from '@/lib/journey/types';
-import { newTravelSession, restoreTravelSession, transitionTravel, travelStorageKey, type TravelEvent } from '@/lib/travel/session';
+import { newTravelSession, otherTravelSession, restoreTravelSession, transitionTravel, travelStorageKey, type TravelEvent } from '@/lib/travel/session';
 import { TravelDialog } from './travel-dialog';
 import { arrivalEvent, distanceMeters, formatDistance } from '@/lib/travel/location';
 import { useTravelLocation } from './use-travel-location';
@@ -20,13 +21,18 @@ const primary = 'min-h-12 rounded-full bg-brand px-6 text-sm font-semibold text-
 const ARRIVAL_FEEDBACK_MS = 6_000;
 const secondary = 'min-h-12 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-accent';
 
-export function TravelMode({ journey }: { journey: JourneyDetail }) {
-  const stops = useMemo(() => orderedStops(journey.stops), [journey.stops]);
+/** `picked`: the stops chosen for this trip; without it the trip has all of them. `missing`: chosen stops the creator has since removed. */
+export function TravelMode({ journey, picked = null, missing = 0 }: { journey: JourneyDetail; picked?: JourneyStop[] | null; missing?: number }) {
+  const allIds = useMemo(() => orderedStops(journey.stops).map(stop => stop.id), [journey.stops]);
+  const stops = useMemo(() => orderedStops(picked ?? journey.stops), [journey.stops, picked]);
   const stopIds = useMemo(() => stops.map(stop => stop.id), [stops]);
   const [session, setSession] = useState(() => newTravelSession(journey.id, stopIds));
   const sessionRef = useRef(session);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
+  const [leaveRoute, setLeaveRoute] = useState(false);
+  const [asking, setAsking] = useState<'route' | 'trip' | null>(null);
+  const [underWay, setUnderWay] = useState<string[] | null>(null);
   const [arrival, setArrival] = useState<{ stopId: string; message: string } | null>(null);
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [detail, setDetail] = useState<JourneyStop | null>(null);
@@ -65,7 +71,11 @@ export function TravelMode({ journey }: { journey: JourneyDetail }) {
         if (raw) {
           const restored = restoreTravelSession(raw, journey.id, stopIds);
           if (restored) { sessionRef.current = restored; setSession(restored); }
-          else { sessionStorage.removeItem(key); setNotice('The previous simulation was outdated or invalid. Start a fresh preview.'); }
+          else {
+            const other = otherTravelSession(raw, journey.id, stopIds);
+            // Not ready: nothing is recorded or stored until that trip has ended.
+            if (other && ['ACTIVE', 'PAUSED'].includes(other.status)) { setUnderWay(other.stopIds); return; }
+            sessionStorage.removeItem(key); if (!other) setNotice('The previous simulation was outdated or invalid. Start a fresh preview.'); }
         }
       } catch { setStorageAvailable(false); }
       setReady(true);
@@ -99,10 +109,28 @@ export function TravelMode({ journey }: { journey: JourneyDetail }) {
   const finished = session.status === 'COMPLETED';
   const cancelled = session.status === 'CANCELLED';
   const progress = useMemo(() => ({ completedIds: session.completedIds, currentId: finished || cancelled ? null : stops[session.completedIds.length]?.id || null }), [session.completedIds, stops, finished, cancelled]);
+  // A route from the trip before this one is saved first: starting replaces it in this tab, so losing it is the traveler's choice.
+  const savingLast = session.status === 'NOT_STARTED' && !leaveRoute && !!track.track?.ownerId && track.sync !== 'saved';
+  const { retry: saveTrack } = track, saveLast = useRef(saveTrack);
+  useEffect(() => { saveLast.current = saveTrack; });
+  useEffect(() => { if (savingLast) saveLast.current(); }, [savingLast]);
   const percentage = stops.length ? Math.round(count / stops.length * 100) : 0;
 
+  // The same stops in the same order as the journey has now; otherwise the old trip can't be opened again.
+  const canContinue = !!underWay && underWay.join() === allIds.filter(id => underWay.includes(id)).join();
+  function endUnderWay() {
+    try { sessionStorage.removeItem(key); } catch { setStorageAvailable(false); }
+    setAsking(null); setUnderWay(null); setReady(true);
+  }
+  if (underWay) return <article data-testid="travel-under-way" className="mx-auto max-w-lg space-y-4">
+    <h1 className="break-words text-2xl font-semibold tracking-tight">You already have a trip under way</h1>
+    <p className="leading-7 text-muted">{canContinue ? `This tab is following ${underWay.length} of the ${allIds.length} stops of ${journey.title}. Continue that trip, or end it to start this one.` : `The stops of ${journey.title} have changed since you started, so that trip can’t continue. End it to start with the stops as they are now.`}</p>
+    <div className="flex flex-wrap gap-3">{canContinue && <a href={travelHref(journey.id, underWay, allIds.length)} className={primary + ' inline-flex items-center'}>Continue that trip</a>}<button type="button" onClick={() => setAsking('trip')} className={canContinue ? secondary : primary}>End that trip</button><Link href={`/journey/${encodeURIComponent(journey.id)}`} className={secondary + ' inline-flex items-center'}>Back to Journey</Link></div>
+    {asking === 'trip' && <TravelDialog title="End that trip?" onClose={() => setAsking(null)}><p className="mt-4 text-sm leading-7 text-muted">Its completed stops are cleared from this tab. The original journey stays unchanged.</p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={endUnderWay} className={primary}>Confirm End</button><button type="button" onClick={() => setAsking(null)} className={secondary}>Keep that trip</button></div></TravelDialog>}
+  </article>;
+
   return <article data-testid="travel-mode" data-state={session.status} className="space-y-6 sm:space-y-8">
-    <header><div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/journey/${encodeURIComponent(journey.id)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">← Back to Journey</Link><p className="text-xs font-semibold text-accent">Travel Mode · GPS assisted</p></div><h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{journey.title}</h1></header>
+    <header><div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/journey/${encodeURIComponent(journey.id)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">← Back to Journey</Link><p className="text-xs font-semibold text-accent">Travel Mode · GPS assisted</p></div><h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{journey.title}</h1>{picked && <p data-testid="picked-stops" className="mt-1 text-sm text-muted">Your trip · {stops.length} of {allIds.length} stops{missing > 0 && `. ${missing === 1 ? 'One stop you picked is' : `${missing} stops you picked are`} no longer in this journey.`}</p>}</header>
     <section ref={mapFrame} aria-label="Travel map and navigation" role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} data-testid="travel-map-frame" data-expanded={expanded} onKeyDown={event => {
       if (!expanded || event.key !== 'Tab') return;
       const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], summary, [tabindex="0"]')].filter(element => element.getClientRects().length);
@@ -116,7 +144,8 @@ export function TravelMode({ journey }: { journey: JourneyDetail }) {
           {(['driving', 'walking'] as const).map(mode => <button key={mode} type="button" aria-pressed={transportation === mode} onClick={() => setTransportation(mode)} className={`min-h-11 min-w-0 flex-1 rounded-lg px-1 text-xs font-semibold whitespace-nowrap ${transportation === mode ? 'bg-brand text-white' : 'text-accent'}`}>{mode === 'driving' ? '🚗 Driving' : '🚶 Walking'}</button>)}
           <button ref={expandButton} type="button" aria-label={expanded ? 'Collapse map' : 'Expand map'} title={expanded ? 'Collapse map' : 'Expand map'} aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 min-w-11 rounded-lg text-lg font-semibold text-accent">{expanded ? '↙' : '⛶'}</button>
         </div>
-        {session.status === 'NOT_STARTED' && stops.length > 0 && <button type="button" disabled={!ready || !track.ready} onClick={() => send({ type: 'START' })} className={primary + ' mt-1 w-full shadow'}>Start Journey</button>}
+        {session.status === 'NOT_STARTED' && stops.length > 0 && <button type="button" disabled={!ready || !track.ready || savingLast} onClick={() => send({ type: 'START' })} className={primary + ' mt-1 w-full shadow'}>{savingLast && track.sync === 'pending' ? 'Saving your last route…' : 'Start Journey'}</button>}
+        {savingLast && <div className="mt-1 rounded-xl bg-surface/95 px-3 py-1 text-xs leading-5 shadow"><p role="status">{track.sync === 'pending' ? 'The route of your last trip isn’t saved yet. It needs a connection.' : 'The route of your last trip couldn’t be saved. Logging in again may help.'}</p><div className="flex flex-wrap gap-x-4">{track.sync === 'pending' && <button type="button" onClick={track.retry} className="min-h-11 font-semibold text-accent">Try again</button>}<button type="button" onClick={() => setAsking('route')} className="min-h-11 font-semibold text-accent">Start without it</button></div></div>}
       </div>
       <div className="travel-map-bottom">
         {arrival && <p role="status" className="mb-1 rounded-xl bg-inset p-2 text-sm font-semibold text-accent">✓ {arrival.message}</p>}
@@ -169,6 +198,7 @@ export function TravelMode({ journey }: { journey: JourneyDetail }) {
     </div>
     </div>
     {detail && <TravelDialog title={detail.name} onClose={() => setDetail(null)}><p className="mt-4 text-sm text-muted">Stop {stops.findIndex(stop => stop.id === detail.id) + 1} of {stops.length}{detail.dayNumber != null ? ` · Day ${detail.dayNumber}` : ''}</p>{detail.description && <p className="mt-4 whitespace-pre-line break-words leading-7 text-muted">{detail.description}</p>}{detail.photo && <StopPhoto key={detail.photo} src={detail.photo} name={detail.name}/>}</TravelDialog>}
+    {asking === 'route' && <TravelDialog title="Leave your last route behind?" onClose={() => setAsking(null)}><p className="mt-4 text-sm leading-7 text-muted">The part of it that isn’t saved to your account is lost once you start this trip.</p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => { setLeaveRoute(true); setAsking(null); }} className={primary}>Leave it behind</button><button type="button" onClick={() => setAsking(null)} className={secondary}>Keep waiting</button></div></TravelDialog>}
     {ending && <TravelDialog title="End this journey?" onClose={() => setEnding(false)}><p className="mt-4 text-sm leading-7 text-muted">This stops location tracking and ends your local session with {count} of {stops.length} stops complete. The original journey stays unchanged.</p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => { send({ type: 'END' }); setEnding(false); }} className={primary}>Confirm End</button><button type="button" onClick={() => setEnding(false)} className={secondary}>Keep Traveling</button></div></TravelDialog>}
   </article>;
 }

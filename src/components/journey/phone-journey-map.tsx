@@ -35,7 +35,9 @@ export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion, buddy
   const token = getMapboxToken();
   const data = useMemo(() => buildMapData(stops), [stops]);
   const latest = useRef(data);
-  const hasStops = data.markers.length > 0;
+  // Once shown, the map stays (hidden) when no stop has a place on it: a new one is a new billed load.
+  const [hasStops, setHasStops] = useState(data.markers.length > 0);
+  if (!hasStops && data.markers.length > 0) setHasStops(true);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => { select.current = onSelect; chosen.current = selectedId; latest.current = data; });
 
@@ -101,7 +103,9 @@ export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion, buddy
     places.current = next;
     bounds.current = areaOf(gl, data.markers);
     instance.fitBounds(bounds.current, { padding, maxZoom: 13, duration: 0 });
-  }, [data, drawPins]);
+    // Journey page: another choice of stops is shown whole. The editor goes on to the stop being edited.
+    if (buddy) shown.current = chosen.current;
+  }, [data, drawPins, buddy]);
 
   useEffect(() => {
     for (const pin of pins.current) highlight(pin, pin.id === selectedId);
