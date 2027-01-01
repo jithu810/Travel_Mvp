@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { stopRoute, type Point } from '../../src/lib/discovery/globe-walk';
 
 const owner = '10000000-0000-0000-0000-000000000001';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -98,5 +99,49 @@ test('phone journey works like the app: map, swipeable stop cards, story and abo
     await expect(page.getByTestId('journey-stop')).toHaveCount(3); await expect(page.getByTestId('journey-stop').first()).toBeVisible();
     await expect(card).toBeHidden(); await expect(page.getByTestId('journey-map')).toHaveCount(1);
     expect(errors).toEqual([]);
+  } finally { await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
+});
+
+test('Buddy passes every stop on his way, and returns straight to the first after the last', () => {
+  const places: (Point | null)[] = [[77, 10], [77.1, 10], [77.2, 10], [77.3, 10]];
+  const way = (reached: number, target: number, direction = 0, at: Point | null = places[reached], on = places) => stopRoute(on, { at, reached, direction }, target)?.map(step => step.index);
+  expect(way(0, 1)).toEqual([1]); expect(way(0, 3)).toEqual([1, 2, 3]); expect(way(2, 0)).toEqual([1, 0]);
+  expect(way(3, 0)).toEqual([0]); expect(way(1, 1)).toEqual([]);
+  // Halfway from stop 1 to stop 2: on to stop 3, or back to stop 1 first.
+  expect(way(0, 2, 1, [77.05, 10])).toEqual([1, 2]); expect(way(0, 0, 1, [77.05, 10])).toEqual([0]);
+  expect(way(1, 0, 1, [77.15, 10])).toEqual([1, 0]);
+  expect(stopRoute(places, { at: [77.05, 10], reached: 0, direction: 1 }, 1)![0].leg.path[0]).toEqual([77.05, 10]);
+  // No way to walk: nowhere yet, or a stop on the way without a place on the map.
+  expect(way(-1, 1, 0, null)).toBeUndefined(); expect(way(0, 2, 0, places[0], [places[0], null, places[2]])).toBeUndefined();
+  expect(way(0, 1, 0, places[0], [places[0], places[0], places[2]])).toEqual([]); // Two stops at one place.
+});
+
+test('on the journey map Buddy walks to the chosen stop while its photo grows', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The app-like journey page is for phones only.');
+  test.setTimeout(90000);
+  await page.route('https://story-images.example/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#d9822b"/></svg>' }));
+  const id = await seed(request, 'Munnar with Buddy');
+  try {
+    await page.goto(`/journey/${id}`);
+    const map = page.getByTestId('phone-journey-map'), buddy = page.getByTestId('journey-buddy'), photo = page.getByTestId('growing-photo'), card = page.getByTestId('phone-stop-card');
+    await expect.poll(() => map.getAttribute('data-state'), { timeout: 25000 }).toMatch(/ready|unconfigured|error/);
+    test.skip(await map.getAttribute('data-state') !== 'ready', 'Needs the real map.');
+    await expect(buddy).toHaveAttribute('data-pose', 'resting');
+    await page.waitForTimeout(800); await page.screenshot({ path: info.outputPath('buddy-resting.png') });
+    await page.getByRole('button', { name: 'Next stop' }).click();
+    await expect(buddy).toHaveAttribute('data-pose', 'walking'); await expect(photo).toHaveCount(0); // Stop 2 has no photo.
+    await expect(buddy).toHaveAttribute('data-pose', 'resting', { timeout: 6000 });
+    await page.getByRole('button', { name: 'Previous stop' }).click();
+    await expect(photo).toBeVisible();
+    await page.waitForTimeout(800); await page.screenshot({ path: info.outputPath('buddy-walking.png') });
+    await expect(photo).toHaveCount(0, { timeout: 6000 }); await expect(buddy).toHaveAttribute('data-pose', 'resting');
+    await expect(card).toContainText('Tea Museum');
+    await page.waitForTimeout(300); await page.screenshot({ path: info.outputPath('buddy-arrived.png') });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: 'Next stop' }).click(); await expect(card).toContainText('Mattupetty Dam');
+    await page.getByRole('button', { name: 'Previous stop' }).click(); await expect(card).toContainText('Tea Museum');
+    await expect(buddy).toHaveAttribute('data-pose', 'resting'); await expect(photo).toHaveCount(0);
+    expect(await buddy.locator('div').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
   } finally { await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 });

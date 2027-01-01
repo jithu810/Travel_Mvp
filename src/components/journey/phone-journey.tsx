@@ -142,7 +142,7 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   const screen = (actions: Actions | null) => <>
     <div className={styles.body}>
       <div className={styles.map}>
-        {isPhone && <PhoneJourneyMap stops={stops} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} />}
+        {isPhone && <PhoneJourneyMap stops={stops} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} buddy />}
         <div className={styles.shade} />
         <div className={styles.top}>
           <button type="button" aria-label="Go back" onClick={() => { if (window.history.length > 1) router.back(); else router.push('/discover'); }}><span><Icon name="back" /></span></button>

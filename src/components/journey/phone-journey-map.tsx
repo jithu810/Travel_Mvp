@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoJSONSource, LngLatBounds, Map, Marker } from 'mapbox-gl';
 import { getMapboxToken } from '@/lib/env';
-import { buildMapData } from '@/lib/journey/map-data';
+import { stopWalker } from '@/components/map/walking-buddy';
+import { buildMapData, hasCoordinates, orderedStops } from '@/lib/journey/map-data';
 import type { JourneyStop } from '@/lib/journey/types';
 import styles from './phone-journey.module.css';
 
@@ -21,12 +22,13 @@ const areaOf = (gl: Mapbox, markers: ReturnType<typeof buildMapData>['markers'])
 const placesOf = (markers: ReturnType<typeof buildMapData>['markers']) => JSON.stringify(markers.map(stop => [stop.longitude, stop.latitude]).sort());
 
 /** The app's satellite journey map: numbered stops, a dashed planned line, and the camera following the chosen card. */
-export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion }: { stops: JourneyStop[]; selectedId: string | null; onSelect: (id: string) => void; fitVersion: number }) {
+export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion, buddy = false }: { stops: JourneyStop[]; selectedId: string | null; onSelect: (id: string) => void; fitVersion: number; buddy?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
   const library = useRef<Mapbox | null>(null);
   const bounds = useRef<LngLatBounds | null>(null);
   const pins = useRef<Pin[]>([]);
+  const walker = useRef<ReturnType<typeof stopWalker> | null>(null);
   const select = useRef(onSelect);
   const chosen = useRef(selectedId), places = useRef('');
   const shown = useRef(selectedId), fitted = useRef(fitVersion);
@@ -120,6 +122,17 @@ export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion }: { s
     const zoom = instance.getZoom(), closer = Number.isFinite(near) && near < 40 ? Math.max(zoom, Math.min(15, zoom + Math.log2(40 / Math.max(near, 0.01)))) : zoom;
     instance.easeTo({ center: [stop.longitude, stop.latitude], zoom: closer, offset: [0, 20], duration: still() ? 0 : 450 });
   }, [selectedId, state, data, fitVersion]);
+
+  // Buddy stands at the chosen stop. Another choice sends him walking while that stop's photo grows.
+  useEffect(() => {
+    const gl = library.current, instance = map.current;
+    if (!buddy || state !== 'ready' || !gl || !instance) return;
+    const current = stopWalker(gl, instance, orderedStops(stops).map(stop => ({ id: stop.id, photo: stop.photo, coordinates: hasCoordinates(stop) ? [stop.longitude, stop.latitude] : null })), still);
+    current.select(chosen.current);
+    walker.current = current;
+    return () => { current.remove(); walker.current = null; };
+  }, [buddy, state, stops]);
+  useEffect(() => { walker.current?.select(selectedId); }, [selectedId]);
 
   const empty = !data.markers.length, failed = !token || state === 'error';
   return <section aria-label="Journey map" className={styles.canvas}>
