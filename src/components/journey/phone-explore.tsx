@@ -6,12 +6,14 @@ import type { DiscoverySort } from '@/lib/discovery/browse';
 import type { ExploreJourney } from '@/lib/discovery/explore-types';
 import { journeyFacts } from '@/lib/discovery/phone-home';
 import type { TravelerFilter } from '@/lib/discovery/types';
+import { searchResultHref } from '@/lib/journey/search-feed';
 import { DiscoveryControls } from './discovery-controls';
+import { SearchResults } from './search-results';
 import styles from './phone-explore.module.css';
 
 function Tile({ journey, first }: { journey: ExploreJourney; first: boolean }) {
   const days = journey.durationDays, stops = journey.stops.length;
-  return <Link href={`/journey/${journey.id}`} prefetch={false} data-testid="phone-journey-tile" data-traveler={journey.travelerType} className={styles.tile}
+  return <Link href={searchResultHref(journey.id)} prefetch={false} data-testid="phone-journey-tile" data-traveler={journey.travelerType} className={styles.tile}
     aria-label={`Open journey: ${journey.title}, ${journey.destinationName}, by ${journey.creatorName}, ${journeyFacts({ days, stops })}`}>
     <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 50vw, (max-width: 1023px) and (orientation: portrait) 34vw, 1px" priority={first} />
     <span className={styles.caption}>
@@ -51,7 +53,7 @@ export function PhoneExplore({ journeys, total, destination, search, sort, trave
       </details>
     </div>
     {notice && <div className={styles.message}>{notice}</div>}
-    {journeys.length ? <div className={styles.tiles}>{journeys.map((journey, index) => <Tile key={journey.id} journey={journey} first={index < 2} />)}</div> : <div className={styles.message}>{empty}</div>}
+    {journeys.length ? <SearchResults ids={journeys.map(journey => journey.id)} className={styles.tiles}>{journeys.map((journey, index) => <Tile key={journey.id} journey={journey} first={index < 2} />)}</SearchResults> : <div className={styles.message}>{empty}</div>}
     {pages && <div className={styles.pages}>{pages}</div>}
   </div>;
 }

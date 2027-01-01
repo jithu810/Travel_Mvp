@@ -2,20 +2,24 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { CreatorAvatar } from './creator-avatar';
 import { useJourneyActions, type JourneyActionProps } from './use-journey-actions';
 import { PickStops, RemixChoices } from './pick-stops';
 import { StopArt } from './stop-art';
 import { travelHref } from '@/lib/journey/pick-stops';
 import { orderedStops } from '@/lib/journey/map-data';
+import { arrivalOf, clearArrival, placeInResults, searchResultHref, setArrival, takeHint, type Step } from '@/lib/journey/search-feed';
 import type { JourneyStop } from '@/lib/journey/types';
 import { useIsPhone } from '@/lib/use-phone';
 import styles from './phone-journey.module.css';
 
 const PhoneJourneyMap = dynamic(() => import('./phone-journey-map').then(module => module.PhoneJourneyMap), { ssr: false });
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A journey passed by in a quick run of swipes never creates its map: every map is a billed load. */
+const MAP_WAIT = 500;
 
 type IconName = 'back' | 'fit' | 'heart' | 'bookmark' | 'share';
 function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {
@@ -87,11 +91,67 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   const [panel, setPanel] = useState<'about' | 'story' | 'remix' | 'pick' | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const leaving = useRef<Animation | null>(null);
-  const press = useRef<{ x: number; y: number; dx: number; swiping: boolean } | null>(null), swiped = useRef(false);
+  const press = useRef<{ x: number; y: number; dx: number; dy: number; swiping: 'stops' | 'journeys' | null } | null>(null), swiped = useRef(false);
   const start = useRef<HTMLAnchorElement>(null), toStart = useRef(false);
   // The button that opened the picker is gone, or has become Remove.
   useEffect(() => { if (toStart.current) start.current?.focus({ preventScroll: true }); toStart.current = false; }, [trip]);
   const count = sorted.length, index = Math.min(position, Math.max(0, count - 1)), stop = sorted[index];
+
+  // Opened from Search: swiping up or down goes through the results, as in the app.
+  const fromSearch = useSearchParams().get('from') === 'search';
+  const place = useMemo(() => isPhone && fromSearch ? placeInResults(action.id) : null, [isPhone, fromSearch, action.id]);
+  const paging = !!place && !trip && !panel;
+  const body = useRef<HTMLDivElement>(null), turning = useRef(false);
+  const [opening, openJourney] = useTransition();
+  const [arrived] = useState(() => arrivalOf(action.id));
+  const [showMap, setShowMap] = useState(!arrived);
+  const [fits, setFits] = useState(false);
+  const [notice, setNotice] = useState('');
+  useLayoutEffect(() => {
+    if (arrived && !still()) body.current?.animate([{ transform: `translateY(${arrived * 24}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  }, [arrived]);
+  useEffect(() => {
+    if (!arrived) return;
+    const timer = setTimeout(() => { clearArrival(action.id); setShowMap(true); }, MAP_WAIT);
+    return () => clearTimeout(timer);
+  }, [arrived, action.id]);
+  // On very short screens this page scrolls, and up and down must keep doing that.
+  useEffect(() => {
+    const element = body.current;
+    if (!place || !element) return;
+    const observer = new ResizeObserver(() => setFits(element.scrollHeight <= element.clientHeight + 1));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [place]);
+  const canSwipe = paging && fits;
+  useEffect(() => {
+    if (!canSwipe) return;
+    const timer = setTimeout(() => { if (takeHint()) setNotice('Swipe up or down for more journeys'); }, 900);
+    return () => clearTimeout(timer);
+  }, [canSwipe]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  // The next journey replaces this page. If it did not open, this one is usable again.
+  useEffect(() => {
+    if (opening) return;
+    turning.current = false;
+    if (body.current) { body.current.style.transform = ''; body.current.style.opacity = ''; }
+  }, [opening]);
+
+  function turn(step: Step) {
+    const element = body.current;
+    if (!element || !place || turning.current) return;
+    const id = step === 1 ? place.next : place.previous;
+    if (!id) { element.style.transform = ''; setNotice(step === 1 ? 'End of these results' : 'First journey in these results'); return; }
+    turning.current = true; setNotice('');
+    const open = () => { setArrival(id, step); openJourney(() => router.replace(searchResultHref(id))); };
+    if (still()) { open(); return; }
+    const away = { transform: `translateY(${-step * 24}%)`, opacity: '0.3' };
+    element.animate([{ transform: element.style.transform || 'none', opacity: 1 }, away], { duration: 150, easing: 'ease-in' }).onfinish = () => { Object.assign(element.style, away); open(); };
+  }
 
   useLayoutEffect(() => {
     leaving.current?.cancel(); leaving.current = null;
@@ -110,23 +170,33 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   }
   function down(event: PointerEvent) {
     swiped.current = false;
-    press.current = event.isPrimary && event.button === 0 && !leaving.current ? { x: event.clientX, y: event.clientY, dx: 0, swiping: false } : null;
+    press.current = event.isPrimary && event.button === 0 && !leaving.current && !turning.current ? { x: event.clientX, y: event.clientY, dx: 0, dy: 0, swiping: null } : null;
   }
   function drag(event: PointerEvent<HTMLDivElement>) {
     const from = press.current;
     if (!from || !event.isPrimary) return;
-    from.dx = event.clientX - from.x;
+    from.dx = event.clientX - from.x; from.dy = event.clientY - from.y;
+    const across = Math.abs(from.dx), along = Math.abs(from.dy);
     if (!from.swiping) {
-      if (Math.abs(from.dx) < 10 || Math.abs(from.dx) < Math.abs(event.clientY - from.y) * 1.5) return;
-      from.swiping = true; swiped.current = true;
+      if (canSwipe && along > 14 && along > across * 1.7) from.swiping = 'journeys';
+      else if (across >= 10 && across >= along * 1.5) from.swiping = 'stops';
+      else return;
+      swiped.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    if (!still()) event.currentTarget.style.transform = `translateX(${from.dx}px) rotate(${Math.max(-8, Math.min(8, from.dx / 50))}deg)`;
+    if (still()) return;
+    if (from.swiping === 'journeys') { if (body.current) body.current.style.transform = `translateY(${Math.max(-110, Math.min(110, from.dy * 0.45))}px)`; }
+    else event.currentTarget.style.transform = `translateX(${from.dx}px) rotate(${Math.max(-8, Math.min(8, from.dx / 50))}deg)`;
   }
   function up(event: PointerEvent<HTMLDivElement>) {
     const from = press.current;
     press.current = null;
     if (!from?.swiping) return;
+    if (from.swiping === 'journeys') {
+      if (event.type === 'pointerup' && canSwipe && Math.abs(from.dy) >= 65) turn(from.dy < 0 ? 1 : -1);
+      else if (body.current) body.current.style.transform = '';
+      return;
+    }
     if (event.type === 'pointerup' && Math.abs(from.dx) >= 50) move(from.dx < 0 ? 1 : -1);
     else event.currentTarget.style.transform = '';
   }
@@ -148,9 +218,9 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   </div>;
 
   const screen = (actions: Actions | null) => <>
-    <div className={styles.body}>
+    <div ref={body} className={styles.body}>
       <div className={styles.map}>
-        {isPhone && <PhoneJourneyMap stops={sorted} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} buddy />}
+        {isPhone && showMap && <PhoneJourneyMap stops={sorted} selectedId={stop?.id ?? null} onSelect={select} fitVersion={fitVersion} buddy />}
         <div className={styles.shade} />
         <div className={styles.top}>
           <button type="button" aria-label={trip ? 'Back to the whole journey' : 'Go back'} onClick={() => { if (trip) showTrip(null); else if (window.history.length > 1) router.back(); else router.push('/discover'); }}><span><Icon name="back" /></span></button>
@@ -160,10 +230,11 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
         </div>
       </div>
       <section aria-label="Journey stops" className={styles.stops}>
+        {paging && <div className="sr-only"><button type="button" onClick={() => turn(-1)}>Previous journey</button><button type="button" onClick={() => turn(1)}>Next journey</button></div>}
         {steps}
         <div className={styles.deck}>
           {sorted.slice(index + 1, index + 3).reverse().map((item, place, rear) => <div key={item.id} aria-hidden="true" className={`${styles.rear} ${place === rear.length - 1 ? styles.next : ''}`}><StopArt stop={item} number={sorted.indexOf(item) + 1} hidden /></div>)}
-          <div ref={card} data-testid="phone-stop-card" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onClickCapture={click} className={styles.card}>
+          <div ref={card} data-testid="phone-stop-card" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onClickCapture={click} className={canSwipe ? `${styles.card} ${styles.pages}` : styles.card}>
             <div className={styles.photo}>
               {stop && <button type="button" aria-label={`View stop ${index + 1}: ${stop.name}`} onClick={() => setPanel('story')} className={styles.photoButton}><StopArt key={stop.id} stop={stop} number={index + 1} /></button>}
               {actions && <Rail actions={actions} isPublic={action.isPublic} />}
@@ -192,6 +263,7 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
 
   return <div data-phone-screen className={styles.screen}>
     {isPhone ? <Live action={action}>{screen}</Live> : screen(null)}
+    {notice && <p role="status" className={styles.toast}>{notice}</p>}
     {isPhone && panel === 'about' && <Panel title="About this journey" onClose={() => setPanel(null)}>{about}</Panel>}
     {isPhone && panel === 'pick' && <Panel title="Pick stops" onClose={() => setPanel(null)}><PickStops stops={all} onDone={ids => showTrip(ids)} /></Panel>}
     {isPhone && panel === 'story' && stop && <Panel title={`Stop ${index + 1} of ${count}`} onClose={() => setPanel(null)}>
