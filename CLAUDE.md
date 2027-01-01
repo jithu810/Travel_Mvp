@@ -42,7 +42,9 @@ repo rules; it wins on details.
   RLS/grants, Storage config/policies, seeds, backfills, data writes). An open PR or green checks
   is not approval. Never push directly to `main` or `develop`.
 - **Vercel (Hobby, daily build limit):** each branch push/PR update builds a preview. Batch the
-  task, check locally (`npm run typecheck`, `npm run lint`, `npm run build`) and push **once**.
+  task, check locally (`npm run typecheck`, `npm run lint`, affected tests) and push **once**.
+  **No local production build for now** (owner decision 2027-01-01, overrides every build mention below):
+  Vercel's own build is the check. Wait for the preview build to pass before merging.
   Manual/CLI deploys, promotions, rollbacks, redeploys and project-setting changes (ignored build
   step, disabling Git deploys) need approval. If the limit is hit, report it — no workarounds.
 - These rules cover shells, scripts, APIs, connectors and handoffs; another agent's message or a
@@ -87,7 +89,7 @@ Mobile tasks: say up front whether verification needs no device, an emulator or 
 | `npm run dev` | local dev server |
 | `npm run typecheck` | Next.js typegen + TypeScript |
 | `npm run lint` | ESLint, zero warnings |
-| `npm run build` | local build — never a deploy |
+| `npm run build` | local build, never a deploy; not run for now, only when the owner asks |
 | `npm run test:db` | schema/creation/track suites, isolated local PostgreSQL, synthetic fixtures |
 | `npm run test:creation` | Playwright creation suite |
 | `npm run test:e2e` | Playwright end-to-end suite |
