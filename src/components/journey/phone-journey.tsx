@@ -19,7 +19,7 @@ const PhoneJourneyMap = dynamic(() => import('./phone-journey-map').then(module 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A journey passed by in a quick run of swipes never creates its map: every map is a billed load. */
-const MAP_WAIT = 500;
+const MAP_WAIT = 1000;
 
 type IconName = 'back' | 'fit' | 'heart' | 'bookmark' | 'share';
 function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {
@@ -103,6 +103,7 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   const paging = !!place && !trip && !panel;
   const body = useRef<HTMLDivElement>(null), turning = useRef(false);
   const [opening, openJourney] = useTransition();
+  const stopWait = useRef<() => void>(undefined);
   const [arrived] = useState(() => arrivalOf(action.id));
   const [showMap, setShowMap] = useState(!arrived);
   const [fits, setFits] = useState(false);
@@ -110,13 +111,27 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
   useLayoutEffect(() => {
     if (arrived && !still()) body.current?.animate([{ transform: `translateY(${arrived * 24}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
   }, [arrived]);
-  // Leaving stops the wait, as this page stays until the next one is ready. It starts again if that one did not open.
-  const mapWait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A finger on the card may be the next swipe, so the wait pauses until it lifts. Leaving stops it, as this page
+  // stays until the next one is ready. It starts again if that one did not open.
   useEffect(() => {
-    if (!arrived || opening) return;
-    mapWait.current = setTimeout(() => { clearArrival(action.id); setShowMap(true); }, MAP_WAIT);
-    return () => clearTimeout(mapWait.current);
-  }, [arrived, opening, action.id]);
+    const element = card.current;
+    if (!arrived || showMap || opening || !element) return;
+    let timer: ReturnType<typeof setTimeout>, held = false;
+    const wait = () => { timer = setTimeout(() => { clearArrival(action.id); setShowMap(true); }, MAP_WAIT); };
+    const hold = () => { held = true; clearTimeout(timer); };
+    const release = () => { if (held && !turning.current) wait(); held = false; };
+    wait();
+    stopWait.current = () => clearTimeout(timer);
+    element.addEventListener('pointerdown', hold);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      clearTimeout(timer);
+      element.removeEventListener('pointerdown', hold);
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [arrived, showMap, opening, action.id]);
   // On very short screens this page scrolls, and up and down must keep doing that.
   useEffect(() => {
     const element = body.current;
@@ -148,7 +163,7 @@ export function PhoneJourney({ action, stops, creator, source, about }: PhoneJou
     if (!element || !place || turning.current) return;
     const id = step === 1 ? place.next : place.previous;
     if (!id) { element.style.transform = ''; setNotice(step === 1 ? 'End of these results' : 'First journey in these results'); return; }
-    turning.current = true; clearTimeout(mapWait.current); setNotice('');
+    turning.current = true; stopWait.current?.(); setNotice('');
     const open = () => { setArrival(id, step); openJourney(() => router.replace(searchResultHref(id))); };
     if (still()) { open(); return; }
     const away = { transform: `translateY(${-step * 24}%)`, opacity: '0.3' };
