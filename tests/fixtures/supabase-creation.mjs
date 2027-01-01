@@ -6,7 +6,7 @@ const fresh='10000000-0000-0000-0000-000000000003';
 const users=new Map([owner,other,fresh].map((id,index)=>[id,{ id,aud:'authenticated',role:'authenticated',email:index===2 ? 'new@example.com' : index ? 'traveler@example.com' : 'creator@example.com',app_metadata:{ provider:'email',providers:['email'] },user_metadata:{ display_name:index===2 ? 'A traveler with a considerably longer display name' : index ? 'Test Traveler' : 'Test Creator' },created_at:new Date().toISOString() }]));
 const profiles=new Map([owner,other,fresh].map((id,index)=>[id,{ id,username:index===2 ? 'new_creator' : index ? 'traveler_b' : 'creator_a',display_name:index===2 ? 'New Traveler' : index ? 'Test Traveler' : 'Test Creator',bio:'',avatar_path:null }]));
 const journeys=new Map(),tracks=new Map(),objects=new Map(),likes=new Set(),saves=new Set();
-// Buddy requests and their notifications. Seeded per test through /__test/connections and reset after it.
+// Buddy requests, and buddy and app notifications. Seeded per test through /__test/connections and reset after it.
 const requests=new Map(),notifications=new Map();
 const newestFirst=(a,b)=>b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 function connectionSummary(actor,target) {
@@ -20,8 +20,8 @@ function connectionSummary(actor,target) {
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=','base64');
 const server=http.createServer(async(request,response)=>{
   response.setHeader('Access-Control-Allow-Origin','http://localhost:3200');
-  // postgrest-js names the schema in content-profile; only the connection RPCs need it from the browser so far.
-  response.setHeader('Access-Control-Allow-Headers',`authorization,apikey,content-type,x-client-info,x-supabase-api-version${/_profile_connections?$/.test(request.url) ? ',content-profile' : /^\/rest\/v1\/(profiles|journeys|journey_stops)\?/.test(request.url) ? ',accept-profile' : ''}`);
+  // postgrest-js names the schema in content-profile; only the connection and notification RPCs need it from the browser so far.
+  response.setHeader('Access-Control-Allow-Headers',`authorization,apikey,content-type,x-client-info,x-supabase-api-version${/_profile_connections?$|_notifications(_read)?$/.test(request.url) ? ',content-profile' : /^\/rest\/v1\/(profiles|journeys|journey_stops)\?/.test(request.url) ? ',accept-profile' : ''}`);
   response.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');
   if (request.method==='OPTIONS') { response.writeHead(204); return response.end(); }
   const url=new URL(request.url,'http://127.0.0.1:54329');
@@ -47,29 +47,37 @@ const server=http.createServer(async(request,response)=>{
     }
     return json({ requests:[...requests.values()],notifications:[...notifications.values()] });
   }
-  if (['get_profile_connections','list_profile_connections','mutate_profile_connection'].some(name=>url.pathname===`/rest/v1/rpc/${name}`)) {
+  const unreadOf=id=>[...notifications.values()].filter(n=>n.recipient===id && n.readAt===null).length;
+  if (['list_notifications','get_unread_notifications','mark_notifications_read'].some(name=>url.pathname===`/rest/v1/rpc/${name}`)) {
     if (!uid) return json({ code:'42501',message:'permission denied' },401);
     const invalid=message=>json({ code:'22023',message },400);
-    if (url.pathname.endsWith('/list_profile_connections')) {
-      if (body.collection!=='inbox') return invalid('Invalid collection');
-      const take=Math.min(Math.max(body.page_limit ?? 20,1),50);
-      let after=null;
-      if (body.cursor!=null) { try { after=JSON.parse(body.cursor); } catch { /* Rejected below. */ } if (!after?.time || !after?.id) return invalid('Invalid cursor'); }
-      const rows=[...notifications.values()].filter(n=>n.recipient===uid && (!after || newestFirst({ createdAt:after.time,id:after.id },n)<0)).sort(newestFirst);
-      const items=rows.slice(0,take).map(n=>{ const p=profiles.get(n.actor),r=requests.get(n.requestId); return { id:n.id,person:{ id:n.actor,username:p.username,displayName:p.display_name || p.username || 'Traveler',avatar:p.avatar_path },requestId:r.id,revision:r.revision,status:r.status,kind:n.kind,readAt:n.readAt,createdAt:n.createdAt }; });
-      const last=items.at(-1);
-      return json({ items,nextCursor:rows.length>take ? JSON.stringify({ time:last.createdAt,id:last.id }) : null });
+    if (url.pathname.endsWith('/get_unread_notifications')) return json({ unreadCount:unreadOf(uid) });
+    if (url.pathname.endsWith('/mark_notifications_read')) {
+      const ids=body.ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length>50) return invalid('Invalid notifications');
+      const own=ids.filter(id=>notifications.get(id)?.recipient===uid);
+      for (const id of own) notifications.get(id).readAt ||= new Date().toISOString();
+      return json({ unreadCount:unreadOf(uid),readIds:own });
     }
+    const take=Math.min(Math.max(body.page_limit ?? 20,1),50);
+    let after=null;
+    if (body.cursor!=null) { try { after=JSON.parse(body.cursor); } catch { /* Rejected below. */ } if (!after?.time || !after?.id) return invalid('Invalid cursor'); }
+    const rows=[...notifications.values()].filter(n=>n.recipient===uid && (!after || newestFirst({ createdAt:after.time,id:after.id },n)<0)).sort(newestFirst);
+    const items=rows.slice(0,take).map(n=>{
+      const base={ id:n.id,kind:n.kind,readAt:n.readAt,createdAt:n.createdAt };
+      if (!n.actor) return { ...base,person:null,requestId:null,revision:null,status:null,title:n.title,body:n.body,link:n.link ?? null };
+      const p=profiles.get(n.actor),r=requests.get(n.requestId);
+      return { ...base,person:{ id:n.actor,username:p.username,displayName:p.display_name || p.username || 'Traveler',avatar:p.avatar_path },requestId:r.id,revision:r.revision,status:r.status,title:null,body:null,link:null };
+    });
+    const last=items.at(-1);
+    return json({ items,nextCursor:rows.length>take ? JSON.stringify({ time:last.createdAt,id:last.id }) : null });
+  }
+  if (['get_profile_connections','mutate_profile_connection'].some(name=>url.pathname===`/rest/v1/rpc/${name}`)) {
+    if (!uid) return json({ code:'42501',message:'permission denied' },401);
+    const invalid=message=>json({ code:'22023',message },400);
     const target=body.target_id;
     if (!profiles.has(target)) return invalid('Profile unavailable');
     if (url.pathname.endsWith('/get_profile_connections')) return json(connectionSummary(uid,target));
-    if (body.action==='read') {
-      const ids=body.notification_ids;
-      if (!Array.isArray(ids) || !ids.length || ids.length>50) return invalid('Invalid notifications');
-      if (ids.some(id=>notifications.get(id)?.recipient!==uid)) return json({ code:'42501',message:'Notification unavailable' },403);
-      for (const id of ids) notifications.get(id).readAt ||= new Date().toISOString();
-      return json(connectionSummary(uid,target));
-    }
     if (!['accept','decline'].includes(body.action)) return invalid('Invalid action');
     const req=requests.get(body.request_id);
     if (!req || !((req.sender===uid && req.recipient===target) || (req.sender===target && req.recipient===uid))) return json({ code:'42501',message:'Request unavailable' },403);

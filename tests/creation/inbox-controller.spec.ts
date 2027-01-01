@@ -1,19 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { createInboxController, initialInboxSnapshot } from '../../src/lib/connections/inbox';
 import { createInboxPort } from '../../src/lib/connections/queries';
+import { notificationLink } from '../../src/lib/connections/links';
+import { createSeenTracker } from '../../src/lib/connections/seen';
+import { dayGroup, timeAgo } from '../../src/lib/connections/time-ago';
 import { createUnreadStore } from '../../src/lib/connections/unread';
-import type { InboxCommand, InboxItem, InboxPage, InboxPort, InboxWriteResult } from '../../src/lib/connections/types';
+import type { AppItem, BuddyItem, InboxCommand, InboxPage, InboxPort, InboxWriteResult } from '../../src/lib/connections/types';
 import { safeNext } from '../../src/lib/auth/redirect';
 
 // Plain Node tests: no browser, so one project is enough.
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'Node tests run once.'); });
+test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'Node tests run once.'); });
 
 const me = '10000000-0000-0000-0000-000000000001', peer = '10000000-0000-0000-0000-000000000002';
 const uuid = (n: number) => `20000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
-const item = (n: number, patch: Partial<InboxItem> = {}): InboxItem => ({
+const item = (n: number, patch: Partial<BuddyItem> = {}): BuddyItem => ({
   id: uuid(n), person: { id: peer, username: 'traveler_b', displayName: 'Test Traveler' }, requestId: uuid(1000 + n), revision: 1,
   status: 'pending', kind: 'friend_request', readAt: null, createdAt: '2026-12-01T10:00:00Z', ...patch,
 });
+const news = (n: number, patch: Partial<AppItem> = {}): AppItem => ({ id: uuid(n), person: null, kind: 'announcement', title: 'News', body: 'Something new.', link: null, readAt: null, createdAt: '2026-12-01T10:00:00Z', ...patch });
 const tick = () => new Promise(resolve => setTimeout(resolve, 5));
 function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void;
@@ -80,7 +84,7 @@ test('applied, unchanged and vanished writes reload the list with the right mess
     expect(h.snap(), `${action} ${result}`).toMatchObject({ message, error: null, listError: null, uncertain: false, busy: null });
     expect(h.calls.list).toEqual([null, null]);
     expect(h.snap().items).toEqual(h.state.page.items);
-    expect(h.calls.write[0]).toEqual(action === 'read' ? { action, notificationId: uuid(1) } : { action, peerId: peer, requestId: uuid(1001), expectedRevision: 1 });
+    expect(h.calls.write[0]).toEqual(action === 'read' ? { action, notificationIds: [uuid(1)] } : { action, peerId: peer, requestId: uuid(1001), expectedRevision: 1 });
     h.controller.stop();
   }
 });
@@ -268,9 +272,9 @@ test.describe('port', () => {
   test('a good page and summary are accepted with the pinned token', async () => {
     reply = { status: 200, body: { items: [item(1), item(2, { person: { id: peer, username: null, displayName: '  ' } })], nextCursor: 'c1' } };
     const page = await createInboxPort(me).list(null, signal());
-    expect(page.items.map(row => row.person.displayName)).toEqual(['Test Traveler', 'Traveler']);
+    expect(page.items.map(row => row.person?.displayName)).toEqual(['Test Traveler', 'Traveler']);
     expect(page.nextCursor).toBe('c1');
-    reply = { status: 200, body: summary(me) };
+    reply = { status: 200, body: { unreadCount: 3 } };
     expect(await createInboxPort(me).unread(signal())).toBe(3);
     expect(sent.map(call => call.authorization)).toEqual([`Bearer ${access}`, `Bearer ${access}`]);
   });
@@ -280,14 +284,17 @@ test.describe('port', () => {
     const named = (n: number, displayName: string) => item(n, { person: { id: peer, username: null, displayName } });
     reply = { status: 200, body: { items: [named(1, emoji.repeat(80)), named(2, 'x'.repeat(500)), item(3)], nextCursor: null } };
     const page = await createInboxPort(me).list(null, signal());
-    expect(page.items.map(row => row.person.displayName)).toEqual([emoji.repeat(80), 'x'.repeat(100), 'Test Traveler']);
+    expect(page.items.map(row => row.person?.displayName)).toEqual([emoji.repeat(80), 'x'.repeat(100), 'Test Traveler']);
   });
 
   test('malformed rows, duplicate ids and an oversized cursor reject the whole page', async () => {
     const bad: Record<string, unknown> = {
       'bad id': { items: [{ ...item(1), id: 'x' }], nextCursor: null },
       'bad status': { items: [{ ...item(1), status: 'blocked' }], nextCursor: null },
-      'bad kind': { items: [{ ...item(1), kind: 'other' }], nextCursor: null },
+      'no kind': { items: [{ ...item(1), kind: null }], nextCursor: null },
+      'announcement without a title': { items: [{ ...news(1), title: '' }], nextCursor: null },
+      'announcement with a long body': { items: [news(1, { body: 'x'.repeat(501) })], nextCursor: null },
+      'announcement with a person': { items: [{ ...news(1), person: item(1).person }], nextCursor: null },
       'zero revision': { items: [{ ...item(1), revision: 0 }], nextCursor: null },
       'bad date': { items: [{ ...item(1), createdAt: 'soon' }], nextCursor: null },
       'bad username': { items: [{ ...item(1), person: { id: peer, username: '../x', displayName: 'A' } }], nextCursor: null },
@@ -305,17 +312,27 @@ test.describe('port', () => {
     sent.length = 0;
     await expect(createInboxPort(me).list('c'.repeat(513), signal())).rejects.toThrow('Couldn’t load');
     expect(sent).toHaveLength(0);
-    reply = { status: 200, body: summary(peer) };
-    await expect(createInboxPort(me).unread(signal())).rejects.toThrow('Couldn’t load'); // Summary for someone else.
+    for (const body of [null, {}, { unreadCount: -1 }, { unreadCount: '3' }]) {
+      reply = { status: 200, body };
+      await expect(createInboxPort(me).unread(signal())).rejects.toThrow('Couldn’t load');
+    }
+  });
+
+  test('app notifications are read next to buddy ones, and an unknown kind never hides the list', async () => {
+    const unknown = { ...news(3), kind: 'reminder' };
+    reply = { status: 200, body: { items: [news(1, { kind: 'welcome', link: '/discover' }), item(2), unknown, { ...item(4), kind: 'other' }], nextCursor: null } };
+    const page = await createInboxPort(me).list(null, signal());
+    expect(page.items).toEqual([news(1, { kind: 'welcome', link: '/discover' }), item(2), news(3)]);
+    expect(sent[0].url).toContain('/rpc/list_notifications');
   });
 
   test('a session for a different user, a bad command or an aborted call sends no request', async () => {
     const other = createInboxPort(peer);
     await expect(other.unread(signal())).rejects.toThrow('Sign in');
     await expect(other.list(null, signal())).rejects.toThrow('Sign in');
-    await expect(other.write({ action: 'read', notificationId: uuid(1) }, signal())).rejects.toThrow('Sign in');
+    await expect(other.write({ action: 'read', notificationIds: [uuid(1)] }, signal())).rejects.toThrow('Sign in');
     await expect(createInboxPort('nobody').unread(signal())).rejects.toThrow('Sign in');
-    await expect(createInboxPort(me).write({ action: 'read', notificationId: 'x' }, signal())).rejects.toThrow('couldn’t be confirmed');
+    await expect(createInboxPort(me).write({ action: 'read', notificationIds: ['x'] }, signal())).rejects.toThrow('couldn’t be confirmed');
     await expect(createInboxPort(me).unread(AbortSignal.abort())).rejects.toThrow();
     expect(sent).toHaveLength(0);
   });
@@ -332,12 +349,73 @@ test.describe('port', () => {
     expect(await port.write(accept, signal())).toBe('unchanged');
     reply = { status: 409, body: { code: '40001', message: 'Request changed. Refresh before trying again.' } };
     await expect(port.write(accept, signal())).rejects.toThrow('couldn’t be confirmed');
-    reply = { status: 403, body: { code: '42501', message: 'Notification unavailable' } };
-    expect(await port.write({ action: 'read', notificationId: uuid(1) }, signal())).toBe('gone');
+    const read: InboxCommand = { action: 'read', notificationIds: [uuid(1), uuid(2)] };
+    reply = { status: 200, body: { unreadCount: 0, readIds: [uuid(2), uuid(1)] } };
+    expect(await port.write(read, signal())).toBe('applied');
+    reply = { status: 200, body: { unreadCount: 0, readIds: [uuid(1)] } };
+    expect(await port.write(read, signal())).toBe('gone');
+    reply = { status: 403, body: { code: '42501', message: 'Request unavailable' } };
     await expect(port.write(accept, signal())).rejects.toThrow('couldn’t be confirmed');
     reply = { status: 200, body: { nonsense: true } };
     await expect(port.write(accept, signal())).rejects.toThrow('couldn’t be confirmed');
   });
+});
+
+test('seen rows are marked quietly: no message, no reload, and a failure changes nothing on screen', async () => {
+  let fail = false;
+  const h = harness({ write: async () => { if (fail) throw new Error('down'); return 'applied'; } });
+  h.state.page = { items: [item(1), news(2), news(3)], nextCursor: 'c1' };
+  h.controller.start(); await tick();
+  h.state.unread = 1;
+  await h.controller.markSeen([uuid(1), uuid(2)]);
+  expect(h.calls.write).toEqual([{ action: 'read', notificationIds: [uuid(1), uuid(2)] }]);
+  expect(h.calls.list).toEqual([null]);
+  expect(h.counts.at(-1)).toBe(1);
+  expect(h.snap()).toMatchObject({ message: null, error: null, busy: null, nextCursor: 'c1' });
+  expect(h.snap().items.map(row => row.readAt !== null)).toEqual([true, true, false]);
+  const before = h.snap();
+  fail = true;
+  await h.controller.markSeen([uuid(3)]);
+  expect(h.snap()).toBe(before);
+  expect(h.expired()).toBe(1);
+  h.controller.stop();
+  await h.controller.markSeen([uuid(3)]);
+  expect(h.calls.write).toHaveLength(2);
+});
+
+test('a row counts as seen after staying on screen, once, and only while the page is in front', async () => {
+  const saved: string[][] = [], wait = () => new Promise(resolve => setTimeout(resolve, 60));
+  const tracker = createSeenTracker(20), save = (ids: string[]) => { saved.push(ids); };
+  const on = (...ids: string[]) => tracker.visible(ids.map(id => ({ id, onScreen: true }))), off = (...ids: string[]) => tracker.visible(ids.map(id => ({ id, onScreen: false })));
+  tracker.update({ ready: true, unread: ['a', 'b', 'c', 'd'], save });
+  on('a', 'b', 'read'); await wait();
+  expect(saved).toEqual([]); // Not in front yet.
+  tracker.setActive(true);
+  on('c'); off('c'); await wait();
+  expect(saved).toEqual([['a', 'b']]); // Together; "c" left too soon and "read" was not unread.
+  off('a'); on('a'); await wait();
+  expect(saved).toHaveLength(1);
+  tracker.update({ ready: false, unread: ['a', 'd'], save });
+  on('d'); await wait();
+  expect(saved).toHaveLength(1); // Waits for the list.
+  tracker.update({ ready: true, unread: ['a', 'd'], save });
+  expect(saved.at(-1)).toEqual(['d']);
+  tracker.setActive(false); tracker.setActive(true); await wait();
+  expect(saved.at(-1)).toEqual(['a', 'd']); // Still unread after coming back: tried again.
+  tracker.setActive(false);
+});
+
+test('only links to our own pages get a button', () => {
+  expect(notificationLink('/discover')).toEqual({ label: 'Explore journeys', href: '/discover' });
+  expect(notificationLink('/create')).toEqual({ label: 'Create a journey', href: '/create' });
+  expect(notificationLink(`/journey/${uuid(1)}`)).toEqual({ label: 'View journey', href: `/journey/${uuid(1)}` });
+  for (const link of [null, '', '/app-update', '/profile', '//evil.example', 'https://evil.example', 'javascript:alert(1)', `/journey/${uuid(1)}/edit`, `/journey/${uuid(1)}?x=1`, `/journey/${uuid(1)}\n`, '/journey/abc']) expect(notificationLink(link), String(link)).toBeNull();
+});
+
+test('times and day headings follow the calendar', () => {
+  const now = new Date(2027, 0, 1, 0, 30), ago = (minutes: number) => new Date(now.getTime() - minutes * 60000).toISOString();
+  expect([0, 5, 120, 2880].map(minutes => timeAgo(ago(minutes), now.getTime()))).toEqual(['Just now', '5 min ago', '2 h ago', '2 d ago']);
+  expect([29, 31, 24 * 60, 24 * 60 + 31].map(minutes => dayGroup(ago(minutes), now))).toEqual(['Today', 'Yesterday', 'Yesterday', 'Earlier']);
 });
 
 test('the login return path for notifications is accepted', () => {

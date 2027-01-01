@@ -1,4 +1,4 @@
-export type InboxItem = {
+export type BuddyItem = {
   id: string; // notification id
   person: { id: string; username: string | null; displayName: string };
   requestId: string;
@@ -8,11 +8,23 @@ export type InboxItem = {
   readAt: string | null;
   createdAt: string;
 };
+// Welcome and announcement notifications come from the app itself: no person and nothing to answer.
+export type AppItem = {
+  id: string;
+  person: null;
+  kind: "welcome" | "announcement";
+  title: string;
+  body: string;
+  link: string | null; // judged by links.ts
+  readAt: string | null;
+  createdAt: string;
+};
+export type InboxItem = BuddyItem | AppItem;
 export type InboxPage = { items: InboxItem[]; nextCursor: string | null };
 export type InboxAction = "accept" | "decline" | "read";
 export type InboxCommand =
   | { action: "accept" | "decline"; peerId: string; requestId: string; expectedRevision: number }
-  | { action: "read"; notificationId: string };
+  | { action: "read"; notificationIds: string[] };
 export type InboxWriteResult = "applied" | "unchanged" | "gone";
 export type InboxPort = {
   unread(signal: AbortSignal): Promise<number>;
