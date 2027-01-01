@@ -18,11 +18,12 @@ async function seed(request: APIRequestContext, title: string) {
 const card = (page: Page) => page.getByTestId('phone-stop-card');
 const title = (page: Page) => page.locator('[data-phone-screen]').getByRole('heading', { level: 1 });
 /** A real finger: the browser may take the touch for scrolling, which a mouse never shows. */
-async function touch(page: Page, dx: number, dy: number) {
+async function touch(page: Page, dx: number, dy: number, whileHeld?: () => Promise<void>) {
   const box = (await card(page).boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
   const client = await page.context().newCDPSession(page);
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   for (let step = 1; step <= 8; step++) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * step / 8, y: y + dy * step / 8 }] });
+  await whileHeld?.();
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await client.detach();
 }
@@ -131,13 +132,15 @@ test('a journey passed by quickly never creates its map, even when the next one 
   await expect.poll(maps).toBe(1);
   await expect(card(page)).toHaveCSS('touch-action', 'none');
   // Slower than the wait for the map: the page being left is still there when that wait would end.
-  await page.route(url => url.pathname.startsWith('/journey/') && url.searchParams.has('_rsc'), async route => { await new Promise(resolve => setTimeout(resolve, 900)); await route.continue(); });
+  await page.route(url => url.pathname.startsWith('/journey/') && url.searchParams.has('_rsc'), async route => { await new Promise(resolve => setTimeout(resolve, 1400)); await route.continue(); });
   for (const next of [1, 2, 3]) {
-    await touch(page, 0, -120);
+    await touch(page, 0, -120, next === 2 ? () => page.waitForTimeout(1400) : undefined); // One slow finger.
     await expect(title(page)).toHaveText(titles[next]);
     await expect(card(page)).toHaveCSS('touch-action', 'none');
   }
+  // A swipe that springs back: no map while the finger is down, and it does come afterwards.
+  await touch(page, 0, -40, async () => { await page.waitForTimeout(1400); expect(await maps()).toBe(1); });
   await expect.poll(maps).toBe(2); // The first journey and the one the swiping stopped at.
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1400);
   expect(await maps()).toBe(2);
 });
