@@ -49,7 +49,57 @@ test('phone login, sign-up and confirmation look like the app and stay usable', 
   expect(errors).toEqual([]);
 });
 
-test('phone login pop-up fills the screen like the app', async ({ page }, info) => {
+test('password reset pages and sign-up fit phones and a portrait tablet', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'Touch layouts only.');
+  test.setTimeout(120000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/auth/v1/recover**', route => route.fulfill({ status: route.request().method() === 'OPTIONS' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, ...(route.request().method() === 'OPTIONS' ? {} : { json: {} }) }));
+  const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true });
+  for (const [width, height] of [[320, 568], [390, 664], [834, 1112]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/login');
+    // The link sits beside the label and must not cover the field.
+    const forgot = (await page.getByRole('link', { name: 'Forgot password?' }).boundingBox())!;
+    const field = (await page.getByLabel('Password', { exact: true }).boundingBox())!;
+    expect(forgot.y + forgot.height).toBeLessThanOrEqual(field.y + 1);
+    expect(await fits(page)).toBe(true);
+    await shot(`login-forgot-${width}`);
+
+    await page.getByRole('button', { name: 'New to Journey? Sign up' }).click();
+    await page.getByLabel('Password', { exact: true }).fill('violet-Harbor-42-mantle');
+    await page.getByLabel('Confirm password', { exact: true }).fill('violet');
+    await page.getByRole('button', { name: 'Show passwords' }).click();
+    expect(await fits(page)).toBe(true);
+    await shot(`signup-filled-${width}`);
+
+    await page.goto('/forgot-password');
+    await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await shot(`forgot-${width}`);
+    await page.getByLabel('Email', { exact: true }).fill('reset@example.test');
+    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect(page.locator('article').getByRole('status')).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await shot(`forgot-sent-${width}`);
+
+    await page.goto('/reset-password#token_hash=synthetic-token');
+    await page.getByLabel('New password', { exact: true }).fill('violet-Harbor-42-mantle');
+    await page.getByLabel('Confirm password', { exact: true }).fill('violet-Harbor');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect(page.locator('article').getByRole('alert')).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await shot(`reset-${width}`);
+
+    await page.goto('/reset-password');
+    await expect(page.getByRole('link', { name: 'Send a new link' })).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await shot(`reset-invalid-${width}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('phone login pop-up fills the screen like the app',async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'The app-like login is for phones only.');
   await page.goto('/journey/demo-goa-couple');
   await page.getByRole('button', { name: 'Save journey' }).click();
