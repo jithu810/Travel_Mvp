@@ -5,10 +5,13 @@ import { directionsResponse } from '../fixtures/directions';
 import { selectEditorDestination, selectMapboxDestination } from '../fixtures/editor-destination';
 
 const owner = '10000000-0000-0000-0000-000000000001';
+const builderOnly = 'Website builder only: phones use the app-like editor, covered in phone-create.spec.ts.';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: owner, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
 const headers = { Authorization: `Bearer ${token}` };
 const sizes = [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]];
+// The website builder only exists on wide screens; narrower ones show the app-like editor.
+const wideSizes = sizes.filter(([width, height]) => width >= 1024 || (width >= 768 && width > height));
 const streets = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e7eedf' } }] };
 async function authenticate(context: BrowserContext) {
   const user = { id: owner, aud: 'authenticated', role: 'authenticated', email: 'creator@example.com', app_metadata: { provider: 'email' }, user_metadata: {} };
@@ -93,6 +96,7 @@ test('map overlays, expand/collapse, mode changes and arrival retain a single wa
 });
 
 test('one-time GPS, exact map pin, editable name/location and worldwide destination survive draft and publish', async ({ page, context }, info) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   test.setTimeout(120000); await authenticate(context);
   let savedId: string | null = null;
   await page.route('**/styles/v1/mapbox/streets-v12*', route => route.fulfill({ json: streets }));
@@ -119,7 +123,7 @@ test('one-time GPS, exact map pin, editable name/location and worldwide destinat
   await dialog.getByRole('button', { name: 'Save stop location' }).click(); await expect(dialog.getByRole('alert')).toContainText('Enter a stop name');
   await dialog.getByLabel('Stop name').fill('Our hotel');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
-  for (const [width,height] of sizes) {
+  for (const [width,height] of wideSizes) {
     await page.setViewportSize({ width,height });
     const box = (await dialog.boundingBox())!; expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(height);
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -143,7 +147,7 @@ test('one-time GPS, exact map pin, editable name/location and worldwide destinat
   await expect(page.getByTestId('editor-stop').getByRole('heading')).toHaveText(['1. Exact viewpoint','2. Our hotel entrance']);
   await page.getByTestId('editor-stop').first().getByRole('button', { name: 'Edit location / Pick on map' }).click();
   await expect(dialog.getByLabel('Pin latitude')).toHaveValue(latitude); await expect(dialog.getByLabel('Pin longitude')).toHaveValue(longitude); await page.keyboard.press('Escape');
-  for (const [width,height] of sizes) { await page.setViewportSize({ width,height }); await page.getByRole('combobox', { name: 'Destination', exact: true }).scrollIntoViewIfNeeded(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: info.outputPath(`create-${width}.png`) }); }
+  for (const [width,height] of wideSizes) { await page.setViewportSize({ width,height }); await page.getByRole('combobox', { name: 'Destination', exact: true }).scrollIntoViewIfNeeded(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: info.outputPath(`create-${width}.png`) }); }
   await page.evaluate(() => { (window as unknown as { creationGps: { denied: boolean } }).creationGps.denied = true; });
   await page.getByRole('button', { name: /Use my current location/ }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Location permission denied' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { creationGps: { watches: number } }).creationGps.watches)).toBe(0);

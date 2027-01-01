@@ -1,35 +1,22 @@
 "use client";
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getDestination } from '@/lib/discovery/destinations';
+import { useEffect, useRef, useState } from 'react';
 import { DestinationPicker } from './destination-picker';
 import { StopLocationPicker } from './stop-location-picker';
 import { currentStopLocation } from '@/lib/journey/current-location';
 import { JourneyMap } from '@/components/map/journey-map';
 import { PlaceSearch, type Place } from '@/components/map/place-search';
 import { TravelImage } from '@/components/ui/travel-image';
-import { validateJourney, type EditorStop, type JourneyInput } from '@/lib/journey/editor';
-import { optimizeJourneyImage, journeyPhotoAccept } from '@/lib/journey/optimize-image';
-import { createStopId } from '@/lib/journey/stop-id';
+import type { EditorStop } from '@/lib/journey/editor';
+import { journeyPhotoAccept } from '@/lib/journey/optimize-image';
 import { shareJourneyUrl } from '@/lib/seo/site';
-import type { JourneyStop } from '@/lib/journey/types';
+import type { JourneyEditorState } from './use-journey-editor';
 
 const inputClass = 'mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3';
-type Saved = { id: string; status: 'draft' | 'published'; updated_at: string };
-export function JourneyBuilder({ initial, images = {}, editingPublished = false }: { initial: JourneyInput; images?: Record<string,string>; editingPublished?: boolean }) {
-  const [editing,setEditing] = useState(editingPublished);
-  const [form,setForm] = useState(initial);
-  const [previews,setPreviews] = useState(images);
-  const [selected,setSelected] = useState<string | null>(null);
-  const [activeStop, setActiveStop] = useState<string | null>(null);
+export function JourneyBuilder({ editor }: { editor: JourneyEditorState }) {
+  const { editing, form, selected, setSelected, activeStop, setActiveStop, busy, photoStage, dirty, error, setError, message, unconfirmed, destination, mapStops, change, chooseDestination, editStop, reorder, move, add, save, upload, photo, share } = editor;
   const stopCards = useRef(new Map<string, HTMLLIElement>());
   const pendingFocus = useRef<string | null>(null);
-  const [busy,setBusy] = useState(false);
-  const uploadInFlight = useRef(false);
-  const [photoStage, setPhotoStage] = useState<'optimizing' | 'uploading' | null>(null);
-  const [dirty,setDirty] = useState(false);
-  const [error,setError] = useState('');
-  const [message,setMessage] = useState('');
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationPicker, setLocationPicker] = useState<{ stopId?: string; place: Place; fromSearch?: boolean } | null>(null);
   const [searchStatus, setSearchStatus] = useState('');
@@ -49,7 +36,6 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
     });
     return () => cancelAnimationFrame(frame);
   }, [activeStop, locationPicker]);
-  const destination = form.destination_name ? { name: form.destination_name, latitude: form.destination_latitude!, longitude: form.destination_longitude! } : getDestination(form.destination_slug);
   function pickLocation(stop?: EditorStop) {
     locationRequest.current++; setLocationBusy(false);
     setLocationPicker({ stopId: stop?.id, place: { name: stop?.name || '', latitude: stop?.latitude ?? destination?.latitude ?? 8.74, longitude: stop?.longitude ?? destination?.longitude ?? 76.72, mapboxId: null } });
@@ -66,86 +52,13 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
     catch (cause) { if (request === locationRequest.current) setError(cause instanceof Error ? cause.message : 'Location unavailable. Pick on map.'); }
     finally { if (request === locationRequest.current) setLocationBusy(false); }
   }
-  // Typing descriptions/ratings must not recreate the existing Mapbox instance.
-  const geometry = JSON.stringify(form.stops.map(stop => ({ id: stop.id,sequence: stop.sequence,name: stop.name,latitude: stop.latitude,longitude: stop.longitude,description: '',photo: null,rating: null,dayNumber: null })));
-  const mapStops = useMemo(() => JSON.parse(geometry) as JourneyStop[],[geometry]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener('beforeunload',warn);
-    return () => window.removeEventListener('beforeunload',warn);
-  },[dirty]);
-  function change(patch: Partial<JourneyInput>) { setForm(current => ({ ...current,...patch })); setDirty(true); setMessage(''); }
-  function editStop(id: string,patch: Partial<EditorStop>) { change({ stops: form.stops.map(stop => stop.id === id ? { ...stop,...patch } : stop) }); }
-  function reorder(stops: EditorStop[]) { change({ stops: stops.map((stop,index) => ({ ...stop,sequence: index + 1 })) }); }
-  function move(index: number,offset: number) {
-    const stops = [...form.stops];
-    [stops[index],stops[index + offset]] = [stops[index + offset],stops[index]];
-    reorder(stops);
-  }
-  function add(place: Place) {
-    if (form.stops.some(stop => stop.latitude === place.latitude && stop.longitude === place.longitude)) return false;
-    if (form.stops.length >= 50) { setError('A journey can have up to 50 stops.'); return false; }
-    const stop: EditorStop = { id: createStopId(),sequence: form.stops.length + 1,name: place.name,description: '',latitude: place.latitude,longitude: place.longitude,mapbox_place_id: null,photo_path: null,rating: null,day_number: null };
-    pendingFocus.current = stop.id;
-    change({ stops: [...form.stops,stop] }); setSelected(stop.id); setActiveStop(stop.id); setError(''); return true;
-  }
-  async function persist(raw: JourneyInput): Promise<Saved> {
-    // Mapbox place ids are never stored: legacy drafts load with one but save without it.
-    const input: JourneyInput = { ...raw,stops: raw.stops.map(stop => ({ ...stop,mapbox_place_id: null })) };
-    const invalid = validateJourney(input);
-    if (invalid) throw new Error(invalid);
-    const response = await fetch('/api/journeys',{ method: 'POST',headers: { 'Content-Type': 'application/json' },body: JSON.stringify(input) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Journey could not be saved.');
-    if (!result.id || !result.updated_at) throw new Error('The save response was incomplete. Reload to check your draft.');
-    setForm({ ...input,updated_at: result.updated_at }); setDirty(false);
-    window.history.replaceState(null,'',`/create?${input.status === 'draft' ? 'draft' : 'published'}=${result.id}`);
-    return result;
-  }
-  async function save(status: 'draft' | 'published') {
-    setBusy(true); setError(''); setMessage('');
-    try { await persist({ ...form,status }); if (status === 'published') setEditing(false); setMessage(status === 'published' ? 'Your journey is published.' : 'Draft saved. Only you can see it.'); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Please try again.'); }
-    finally { setBusy(false); }
-  }
-  async function upload(file: File | undefined,stopId?: string) {
-    if (!file || uploadInFlight.current || busy) return;
-    uploadInFlight.current = true;
-    setError(''); setMessage('');
-    setBusy(true); setPhotoStage('optimizing');
-    try {
-      const optimized = await optimizeJourneyImage(file);
-      setPhotoStage('uploading');
-      const draft = { ...form };
-      const saved = await persist(draft);
-      if (editing) window.history.replaceState(null,'',`/create?edit=${form.id}`);
-      const data = new FormData(); data.set('file',optimized); if (stopId) data.set('stop',stopId);
-      const response = await fetch(`/api/journeys/${form.id}/images`,{ method: 'POST',body: data });
-      const result = await response.json().catch(() => { throw new Error(response.status === 413 ? 'This photo is still too large to upload. Please try a smaller photo. Your draft is saved.' : 'Photo upload failed. Please try again. Your draft is saved.'); });
-      if (!response.ok) throw new Error(result.error || 'Photo upload failed. Your draft is saved.');
-      const updated = { ...draft,updated_at: saved.updated_at,...(stopId ? { stops: draft.stops.map(stop => stop.id === stopId ? { ...stop,photo_path: result.path } : stop) } : { cover_image_path: result.path }) };
-      setForm(updated); setDirty(true);
-      if (result.preview) setPreviews(current => ({ ...current,[result.path]: result.preview }));
-      await persist(updated); if (editing) window.history.replaceState(null,'',`/create?edit=${form.id}`); setMessage('Photo uploaded and draft saved.');
-    } catch (cause) { setError(cause instanceof TypeError ? 'Photo upload failed. Check your connection and try again. You can save without a photo.' : cause instanceof Error ? cause.message : 'Upload failed. You can save without a photo.'); }
-    finally { uploadInFlight.current = false; setPhotoStage(null); setBusy(false); }
-  }
-  const photo = (path: string | null) => path ? previews[path] || (path.startsWith('/images/') || path.startsWith('https:') ? path : null) : null;
-  async function share() {
-    const url = shareJourneyUrl(form.id,window.location.origin);
-    try {
-      if (navigator.share) { try { await navigator.share({ title: form.title,url }); return; } catch (cause) { if (cause instanceof Error && cause.name === 'AbortError') return; } }
-      await navigator.clipboard.writeText(url); setMessage('Public journey link copied.');
-    } catch { setError('Sharing is unavailable. Copy the public URL below.'); }
-  }
   if (form.status === 'published' && !editing) return <section className="space-y-4 rounded-3xl border border-line bg-surface p-6"><p className="text-sm font-semibold text-accent">Journey published</p><h2 className="text-3xl font-semibold">{form.title}</h2><p className="text-muted">Your route is now public and appears in {destination?.name} discovery.</p><label className="block text-sm">Public journey URL<input readOnly value={typeof window === 'undefined' ? `/journey/${form.id}` : shareJourneyUrl(form.id,window.location.origin)} className={inputClass}/></label><div className="flex flex-wrap gap-3"><Link href={`/journey/${form.id}`} className="inline-flex min-h-12 items-center rounded-full bg-brand px-6 text-sm font-semibold text-white">View Journey</Link><button type="button" onClick={share} className="min-h-12 rounded-full border border-line px-6 text-sm">Share Journey</button><Link href="/create" className="inline-flex min-h-12 items-center px-3 text-sm underline">Create another journey</Link></div>{message && <p role="status" className="text-sm text-accent">{message}</p>}{error && <p role="alert" className="text-sm text-danger">{error}</p>}</section>;
   return <form aria-busy={busy} className="space-y-6" onSubmit={event => event.preventDefault()}>
     {photoStage && <p role="status" data-testid="photo-progress" className="text-sm font-semibold text-accent">{photoStage === 'optimizing' ? 'Optimizing photo…' : 'Uploading photo…'}</p>}
     <fieldset disabled={busy} className="space-y-6 disabled:opacity-70">
       <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6"><h2 className="text-xl font-semibold">Journey information</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium sm:col-span-2">Journey title<input value={form.title} required maxLength={200} onChange={event => change({ title: event.target.value })} placeholder="3 Days in Varkala" className={inputClass}/></label>
-        <DestinationPicker name={destination?.name || ''} onPinOpen={() => { locationRequest.current++; setLocationBusy(false); }} onSelect={(place, slug) => change({ destination_slug: slug || place.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'destination', destination_name: place.name, destination_latitude: place.latitude, destination_longitude: place.longitude })}/>
+        <DestinationPicker name={destination?.name || ''} onPinOpen={() => { locationRequest.current++; setLocationBusy(false); }} onSelect={chooseDestination}/>
         <fieldset><legend className="text-sm font-medium">Who are you travelling with?</legend><div className="mt-2 grid grid-cols-2 gap-2">{[['solo','🧍 Solo'],['couple','❤️ Couple'],['friends','👥 Friends'],['family','👨‍👩‍👧‍👦 Family']].map(([value,label]) => <button key={value} type="button" aria-pressed={form.traveler_type === value} onClick={() => change({ traveler_type: value })} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold ${form.traveler_type === value ? 'border-accent bg-brand text-white' : 'border-line bg-surface text-accent'}`}>{label}</button>)}</div></fieldset>
         <label className="block text-sm font-medium">Duration in days<input type="number" min={1} max={365} value={form.duration_days} onChange={event => change({ duration_days: Number(event.target.value) })} className={inputClass}/></label>
         <label className="block text-sm font-medium sm:col-span-2">Description<textarea rows={4} maxLength={5000} value={form.description} onChange={event => change({ description: event.target.value })} className={`${inputClass} py-3`}/></label>
@@ -173,10 +86,10 @@ export function JourneyBuilder({ initial, images = {}, editingPublished = false 
       <section id="creation-map" className="space-y-3"><h2 className="text-xl font-semibold">Map preview</h2><JourneyMap stops={mapStops} selectedId={selected} onSelect={setSelected}/></section>
     </fieldset>
     {locationPicker && <StopLocationPicker initial={locationPicker.place} onClose={() => setLocationPicker(null)} onSave={place => {
-      if (!locationPicker.stopId) { const added = add(place); if (added && locationPicker.fromSearch) setSearchStatus(`Added ${place.name}. Add your photo and note in the active stop.`); return added; }
+      if (!locationPicker.stopId) { const id = add(place); const added = !!id; if (id) pendingFocus.current = id; if (added && locationPicker.fromSearch) setSearchStatus(`Added ${place.name}. Add your photo and note in the active stop.`); return added; }
       if (form.stops.some(stop => stop.id !== locationPicker.stopId && stop.latitude === place.latitude && stop.longitude === place.longitude)) return false;
       editStop(locationPicker.stopId, { name: place.name, latitude: place.latitude, longitude: place.longitude, mapbox_place_id: null }); setSelected(locationPicker.stopId); return true;
     }}/>}
-    <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-lg wide:bottom-3"><p className="text-xs text-muted">{photoStage ? (photoStage === 'optimizing' ? 'Optimizing photo… Keep this page open.' : 'Uploading photo… Keep this page open.') : busy ? 'Saving… Keep this page open.' : dirty ? 'Unsaved changes. Save before leaving.' : form.updated_at ? (editing ? 'Your published journey is saved.' : 'Your draft is saved privately.') : 'Drafts are private. Publish when your route is ready.'}</p><div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={() => save(editing ? 'published' : 'draft')} className="min-h-12 flex-1 rounded-full border border-line px-5 text-sm font-semibold disabled:opacity-50">{editing ? 'Save Changes' : 'Save Draft'}</button>{!editing && <button type="button" disabled={busy} onClick={() => save('published')} className="min-h-12 flex-1 rounded-full bg-brand px-5 text-sm font-semibold text-white disabled:opacity-50">Publish Journey</button>}</div>{error && <p role="alert" className="text-sm text-danger">{error}</p>}{message && !activeStop && <p role="status" className="text-sm text-accent">{message}</p>}</div>
+    <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-lg wide:bottom-3"><p className="text-xs text-muted">{photoStage ? (photoStage === 'optimizing' ? 'Optimizing photo… Keep this page open.' : 'Uploading photo… Keep this page open.') : busy ? 'Saving… Keep this page open.' : unconfirmed ? 'Your last save is not confirmed.' : dirty ? 'Unsaved changes. Save before leaving.' : form.updated_at ? (editing ? 'Your published journey is saved.' : 'Your draft is saved privately.') : 'Drafts are private. Publish when your route is ready.'}</p><div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={() => save(editing ? 'published' : 'draft')} className="min-h-12 flex-1 rounded-full border border-line px-5 text-sm font-semibold disabled:opacity-50">{editing ? 'Save Changes' : 'Save Draft'}</button>{!editing && <button type="button" disabled={busy} onClick={() => save('published')} className="min-h-12 flex-1 rounded-full bg-brand px-5 text-sm font-semibold text-white disabled:opacity-50">Publish Journey</button>}</div>{error && <p role="alert" className="text-sm text-danger">{error}</p>}{message && !activeStop && <p role="status" className="text-sm text-accent">{message}</p>}</div>
   </form>;
 }
