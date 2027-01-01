@@ -45,7 +45,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   {/* Phones get the mobile app's Explore screen; wider screens keep the website layout. */}
   <PhoneExplore journeys={result.journeys} total={result.total ?? result.journeys.length} destination={selected?.name || null} search={search} sort={sort} traveler={traveler} path={path} filters={filters}
     clearSearch={clearSearch.pathname + clearSearch.search} clearDestination={clear.pathname + clear.search} notice={invalidNotice || errorNotice} empty={empty} pages={pages} />
-  <div className="hidden space-y-8 sm:space-y-10 md:block">
+  <div className="hidden space-y-8 sm:space-y-10 wide:block">
     <div className="max-w-2xl"><p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Explore journeys</p><h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">A world of journeys.</h1><p className="mt-3 text-sm leading-6 text-muted sm:text-base">Find your next place through the stories of travelers who went there.</p><div className="mt-6"><DestinationSearch key={path} filters={filters} journeySearch={{ path, value: search }} /></div></div>
     <div className="max-w-2xl space-y-2"><DiscoveryControls path={path} sort={sort} traveler={traveler} />
       <p className="text-xs leading-5 text-muted">Browse and search the latest 100 public journeys in this collection. {sort === 'popular' ? 'Popular ranks these journeys by likes; ties show newer stories first.' : 'Newest published stories appear first.'}</p>

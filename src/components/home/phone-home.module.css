@@ -59,3 +59,13 @@
 .create span { display: flex; align-items: center; min-height: 46px; padding: 0 16px; border: 1px solid #dcd6ff; border-radius: 24px; background: linear-gradient(110deg, #9344c8 0%, #6546cd 38%, #2460ce 100%); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+
+/* Upright tablets: the same screen with larger cards, more tiles in a row and nothing stretched. */
+@media (min-width: 768px) {
+  .top form { max-width: none; }
+  .wheel { --card: 340px; }
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .caption { font-size: 12px; line-height: 16px; }
+  .caption strong { font-size: 14px; line-height: 18px; }
+  .create { right: auto; left: calc(50% - 280px); width: 560px; }
+}

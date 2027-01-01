@@ -15,7 +15,7 @@ async function remove(request: APIRequestContext, ids: string[]) { for (const id
 test('public discovery ranks likes, sorts publication, searches stories and keeps filter context', async ({ page, request }, info) => {
   // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
   const phone = page.viewportSize()!;
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   const prefix = `Discovery ${info.project.name} ${Date.now()}`;
   const titles = [prefix + ' older', prefix + ' newest'];
   const ids: string[] = [];

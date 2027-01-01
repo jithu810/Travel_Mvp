@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "mapbox-gl/dist/mapbox-gl.css";
 
+/* wide: = the website layout. Phones and upright tablets get the app-like screens instead; sideways they are too low for them.
+   Keep in step with src/lib/use-phone.ts and the phone CSS modules. */
+@custom-variant wide { @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) { @slot; } }
+
 /* The mobile app's dark palette (travel_mvp_mobile/src/theme/mobile-theme.ts). */
 @theme inline {
   --color-background: #0b1220;
@@ -117,4 +121,4 @@ summary:focus-visible {
 .buddy-still { width: 88px; height: 88px; flex: none; image-rendering: pixelated; background: url('/images/app/buddy-wave.png') 0 0 / 400% 200% no-repeat; }
 
 /* Full-screen phone pages hide the website header and footer. Error and not-found pages keep them. */
-@media (max-width: 767px) { body:has([data-phone-screen]) [data-site-chrome] { display: none; } }
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) { body:has([data-phone-screen]) [data-site-chrome] { display: none; } }

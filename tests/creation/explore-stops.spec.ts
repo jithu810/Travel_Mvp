@@ -14,7 +14,7 @@ const stops = [
 test('destination OR stop discovery, distinct journey groups, bounded previews and draft privacy', async ({ page, request }, info) => {
   test.setTimeout(90000);
   // Phones show the app-like Explore (phone-explore.spec.ts); a touch tablet keeps the website sections.
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   const titles = Array.from({ length: 5 }, (_, i) => `Stop-aware ${info.project.name} ${i}`);
   const created: string[] = [];
   const errors: string[] = [];

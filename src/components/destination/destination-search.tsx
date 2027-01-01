@@ -53,7 +53,8 @@ export function DestinationSearch({ filters = {}, journeySearch, compact = false
       const top = viewport?.offsetTop || 0;
       const height = viewport?.height || window.innerHeight;
       const rect = form.current.getBoundingClientRect();
-      const navigation = window.innerWidth < 768 ? document.querySelector('nav[aria-label="Mobile navigation"]') : null;
+      const menu = document.querySelector('nav[aria-label="Mobile navigation"]');
+      const navigation = menu?.getClientRects().length ? menu : null; // Hidden in the website layout.
       const bottom = Math.min(top + height - 20, navigation ? navigation.getBoundingClientRect().top - 12 : Infinity);
       const below = bottom - rect.bottom - 8;
       const above = rect.top - top - 16;

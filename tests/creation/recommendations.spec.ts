@@ -16,7 +16,7 @@ async function relation(request: APIRequestContext, table: string, user: string,
 test('own likes/saves personalize Home without leaking history across users or public SEO', async ({ page, request, context, browser }, info) => {
   test.setTimeout(180000);
   // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   const prefix = `Recommendations ${info.project.name} ${Date.now()}`, ids: [string, string][] = [];
   try {
     const source = await seed(request, prefix + ' saved source'); ids.push([source, other]);

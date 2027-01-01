@@ -39,7 +39,7 @@ export default async function PublicProfilePage({ params,searchParams }: { param
     }} />}
     {/* Phones get the mobile app's profile screen; wider screens keep the website layout. */}
     <PhoneProfile profile={profile} stats={stats} journeys={journeys} owner={owner} drafts={drafts} notice={notice} empty={empty} />
-    <div className="hidden space-y-8 md:block">
+    <div className="hidden space-y-8 wide:block">
     {notice}
     <section aria-label="Traveler profile" className="flex flex-col items-start gap-4 border-b border-line pb-6 sm:flex-row sm:gap-6">
       <CreatorAvatar name={profile.display_name || profile.username} src={profile.avatar_path} size="profile"/>

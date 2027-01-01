@@ -27,7 +27,7 @@ async function openAbout(page: Page) { if (page.viewportSize()!.width < 768) awa
 
 test('original, multi-generation sources, root, public remixes and deletion remain safe', async ({ page, request }, info) => {
   test.setTimeout(120000);
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website sections; phones are covered below.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); // Website sections; phones are covered below.
   const prefix = `Lineage ${info.project.name} ${Date.now()}`, ids: string[] = [];
   try {
     const a = await create(request, prefix + ' original'); ids.push(a);
@@ -73,7 +73,7 @@ test('original, multi-generation sources, root, public remixes and deletion rema
 });
 
 test('private source stays hidden even from its signed-in owner and stops root traversal', async ({ page, request, context }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website sections; phones are covered below.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); // Website sections; phones are covered below.
   const prefix = `Private lineage ${info.project.name} ${Date.now()}`, ids: string[] = [];
   try {
     const a = await create(request, prefix + ' secret'); ids.push(a);

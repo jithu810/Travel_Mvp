@@ -136,3 +136,31 @@ test('phone Home works like the app: globe, search, card wheel and pull-up sheet
     expect(errors).toEqual([]);
   } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
 });
+
+test('upright tablets get the app-like pages; sideways they keep the website layout', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'mobile', 'One run is enough.');
+  const ids = await seed(request);
+  try {
+    const menu = page.getByRole('navigation', { name: 'Mobile navigation' });
+    for (const [width, height] of [[768, 1024], [820, 1180], [1000, 1300]]) {
+      await page.setViewportSize({ width, height });
+      for (const path of ['/discover', '/explore', `/journey/${ids[0]}`, '/login']) {
+        await page.goto(path);
+        await expect(menu, `${path} at ${width}`).toBeVisible();
+        await expect(page.locator('header[data-site-chrome]'), `${path} at ${width}`).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${width}`).toBe(true);
+        const bar = (await menu.boundingBox())!;
+        expect(bar.width).toBeLessThanOrEqual(560); expect(Math.abs(bar.x + bar.width / 2 - width / 2)).toBeLessThan(2);
+      }
+      await page.goto('/discover');
+      const card = (await page.getByRole('list', { name: 'Recently shared journeys' }).getByRole('link', { name: /^Open journey: Goa slow weekend/ }).boundingBox())!;
+      expect(Math.abs(card.x + card.width / 2 - width / 2)).toBeLessThan(3);
+      const account = (await page.getByRole('link', { name: 'Login / Profile' }).boundingBox())!;
+      expect(Math.abs(account.x + account.width - (width - 18))).toBeLessThan(2); // The search bar fills the row.
+      await expect(page.getByTestId('phone-globe')).toHaveCount(1);
+    }
+    await page.setViewportSize({ width: 960, height: 600 });
+    await expect(menu).toBeHidden(); await expect(page.locator('header[data-site-chrome]')).toBeVisible();
+    await expect(page.getByTestId('phone-globe')).toHaveCount(0);
+  } finally { for (const id of ids) await request.delete(`http://127.0.0.1:54329/rest/v1/journeys?id=eq.${id}`, { headers }); }
+});

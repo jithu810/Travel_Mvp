@@ -8,7 +8,7 @@ const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: owner, ro
 test('homepage shows published data and shell preserves anonymous and authenticated navigation', async ({ page, request, context }, testInfo) => {
   const phone = testInfo.project.name === 'mobile', original = page.viewportSize()!;
   // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
-  if (phone) await page.setViewportSize({ width: 820, height: 1180 });
+  if (phone) await page.setViewportSize({ width: 1024, height: 1180 });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

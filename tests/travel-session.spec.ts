@@ -46,7 +46,7 @@ test('restoration rejects stale, foreign, reordered and corrupt sessions and dro
 });
 
 test('public Journey Story enters a manual preview without login and survives refresh', async ({ page }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   await page.goto('/journey/demo-goa-couple');
   await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
   await expect(page).toHaveURL(/#journey-route$/);

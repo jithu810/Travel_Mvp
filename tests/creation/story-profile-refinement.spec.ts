@@ -36,7 +36,7 @@ test('story and traveler collection remain readable across all requested viewpor
     for (const content of [title, 'Kyoto, Japan', 'Morning by the river.', 'Place 1']) expect(html).toContain(content);
     for (const viewport of viewports) {
       // Phones show the app-like journey page (phone-journey.spec.ts); the profile below is still checked at phone size.
-      await page.setViewportSize({ ...viewport, width: Math.max(768, viewport.width) });
+      await page.setViewportSize({ ...viewport, width: Math.max(1024, viewport.width) });
       await page.goto(`/journey/${ids[0]}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
       await expect(page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) }).getByRole('link').first()).toHaveAttribute('href', '/profile/creator_a');

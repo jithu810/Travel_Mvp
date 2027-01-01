@@ -2,8 +2,8 @@
    The page itself scrolls, so the browser keeps the scroll position on Back. */
 .screen { margin: -24px -20px 0; }
 @media (min-width: 640px) { .screen { margin: -40px -32px 0; } }
-/* Module styles outrank the md:hidden utility, so wide screens are switched off here. */
-@media (min-width: 768px) { .screen { display: none; } }
+/* Module styles outrank the wide:hidden utility, so wide screens are switched off here. */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) { .screen { display: none; } }
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top) + 8px) 12px 10px; background: var(--color-background); }
 .bar form { flex: 1; min-width: 0; }
 .bar input:focus-visible { outline: none; }
@@ -27,3 +27,6 @@
 .facts { display: flex; align-items: center; gap: 8px; }
 .facts span { display: inline-flex; align-items: center; gap: 3px; }
 .pages { padding: 12px 16px; }
+
+/* Upright tablets */
+@media (min-width: 768px) { .bar form { max-width: none; } .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
