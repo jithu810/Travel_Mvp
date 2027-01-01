@@ -1,11 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { selectEditorDestination } from '../fixtures/editor-destination';
 
+const builderOnly = 'Website builder only: phones use the app-like editor, covered in phone-create.spec.ts.';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const sizes = [[360,800],[390,844],[412,915],[844,390],[1280,900],[1440,1000]];
+// The website builder only exists on wide screens; narrower ones show the app-like editor.
+const wideSizes = sizes.filter(([width, height]) => width >= 1024 || (width >= 768 && width > height));
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=', 'base64');
 
 test('search, GPS and pin capture focus the exact new editor and preserve photos, notes, ratings, IDs and order', async ({ page, context }, info) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   test.setTimeout(120000);
   const uid = '10000000-0000-0000-0000-000000000001';
   const user = { id: uid, aud: 'authenticated', role: 'authenticated', email: 'capture@example.com', app_metadata: { provider: 'email' }, user_metadata: {} };
@@ -48,7 +52,7 @@ test('search, GPS and pin capture focus the exact new editor and preserve photos
     }
     const previousIds = await page.getByTestId('editor-stop').evaluateAll(cards => cards.map(card => card.getAttribute('data-stop-id')));
     for (const method of ['GPS', 'pin']) {
-      await page.setViewportSize(info.project.name === 'mobile' ? { width: 360, height: 800 } : { width: 1280, height: 900 });
+      await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByRole('button', { name: method === 'GPS' ? /Use my current location/ : '🗺️ Pick on map', exact: method !== 'GPS' }).click();
       const dialog = page.getByRole('dialog', { name: 'Choose stop location' });
       await expect(dialog.getByLabel('Stop name')).toHaveValue('');
@@ -66,7 +70,7 @@ test('search, GPS and pin capture focus the exact new editor and preserve photos
       await card.getByLabel('Stop description').fill(`Captured ${method} note`); await card.getByLabel('Rating (optional)').fill('4.5');
       await card.getByLabel('Stop photo (optional)').setInputFiles({ name: 'moment.png', mimeType: 'image/png', buffer: image });
       await expect(card.getByRole('status').filter({ hasText: 'Photo uploaded and draft saved.' })).toBeVisible();
-      for (const [width,height] of sizes) {
+      for (const [width,height] of wideSizes) {
         await page.setViewportSize({ width,height });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await card.getByLabel('Stop name').scrollIntoViewIfNeeded(); await page.screenshot({ path: info.outputPath(`${method}-${width}-name.png`) });

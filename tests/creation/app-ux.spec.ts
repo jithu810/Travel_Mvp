@@ -83,7 +83,8 @@ test('contextual login, narrow navigation, empty collections and sticky creation
   await expect(page.getByRole('heading', { name: 'No public journeys yet.' })).toBeVisible();
   await page.locator('main').getByRole('link', { name: 'Create Journey', exact: true }).click();
   await expect(page).toHaveURL('/create');
-  const publish = page.getByRole('button', { name: 'Publish Journey', exact: true });
+  // Phones get the app-like first screen; the website builder keeps its Publish button.
+  const publish = page.getByRole('button', { name: info.project.name === 'mobile' ? 'Create my journey' : 'Publish Journey', exact: true });
   await publish.scrollIntoViewIfNeeded();
   await expect(publish).toBeVisible();
   if (info.project.name === 'mobile') {

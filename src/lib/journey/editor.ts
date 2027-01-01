@@ -1,14 +1,16 @@
 import { getDestination } from '@/lib/discovery/destinations';
 import { hasCoordinates } from './map-data';
 export type EditorStop = { id: string; sequence: number; name: string; description: string; latitude: number | null; longitude: number | null; mapbox_place_id: string | null; photo_path: string | null; rating: number | null; day_number: number | null };
-export type JourneyInput = { id: string; title: string; description: string; destination_slug: string; destination_name?: string | null; destination_latitude?: number | null; destination_longitude?: number | null; traveler_type: string; duration_days: number; cover_image_path: string | null; status: 'draft' | 'published'; updated_at: string | null; stops: EditorStop[] };
+export type JourneyInput = { id: string; title: string; description: string; destination_slug: string | null; destination_name?: string | null; destination_latitude?: number | null; destination_longitude?: number | null; traveler_type: string; duration_days: number; cover_image_path: string | null; status: 'draft' | 'published'; updated_at: string | null; stops: EditorStop[] };
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateJourney(value: unknown): string | null {
   if (!value || typeof value !== 'object') return 'Invalid journey data.';
   const j = value as JourneyInput;
   if (typeof j.id !== 'string' || !uuidPattern.test(j.id)) return 'Invalid journey ID.';
   if (typeof j.title !== 'string' || !j.title.trim() || j.title.trim().length > 200) return 'Enter a journey title (up to 200 characters).';
-  if (j.destination_name != null ? typeof j.destination_name !== 'string' || !j.destination_name.trim() || j.destination_name.length > 200 || !hasCoordinates({ latitude: j.destination_latitude ?? null, longitude: j.destination_longitude ?? null }) || typeof j.destination_slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(j.destination_slug) || j.destination_slug.length > 200 : !getDestination(j.destination_slug)) return 'Search and select a destination.';
+  // A private draft may have no destination yet, but only when all of its fields are empty. Publishing always needs one.
+  const noDestination = j.status === 'draft' && j.destination_slug === null && j.destination_name == null && j.destination_latitude == null && j.destination_longitude == null;
+  if (!noDestination && (j.destination_name != null ? typeof j.destination_name !== 'string' || !j.destination_name.trim() || j.destination_name.length > 200 || !hasCoordinates({ latitude: j.destination_latitude ?? null, longitude: j.destination_longitude ?? null }) || typeof j.destination_slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(j.destination_slug) || j.destination_slug.length > 200  : typeof j.destination_slug !== 'string' || !getDestination(j.destination_slug))) return 'Search and select a destination.';
   if (!['solo','couple','friends','family'].includes(j.traveler_type)) return 'Select a traveler type.';
   if (!['draft','published'].includes(j.status)) return 'Invalid save action.';
   if (!Number.isInteger(j.duration_days) || j.duration_days < 1 || j.duration_days > 365) return 'Duration must be 1–365 days.';

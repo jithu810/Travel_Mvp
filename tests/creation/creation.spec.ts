@@ -2,6 +2,7 @@ import { selectEditorDestination,selectMapboxDestination } from '../fixtures/edi
 import { expect,test,type BrowserContext } from '@playwright/test';
 import { validateJourney } from '../../src/lib/journey/editor';
 import { imageExtension } from '../../src/lib/journey/image-validation';
+const builderOnly = 'Website builder only: phones use the app-like editor, covered in phone-create.spec.ts.';
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 async function authenticate(context: BrowserContext) {
   const user = { id: '10000000-0000-0000-0000-000000000001',aud: 'authenticated',role: 'authenticated',email: 'creator@example.com',app_metadata: { provider: 'email' },user_metadata: { display_name: 'Test Creator' } };
@@ -16,6 +17,7 @@ test('server validation rejects empty publish and image signature spoofing', () 
   expect(imageExtension(new Uint8Array([137,80,78,71,13,10,26,10]),'image/png')).toBe('png');
 });
 test('authenticated create/search/reorder/upload/draft refresh/publish/public discovery (mock services)', async ({ page,context,browser },testInfo) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   // Reproduce the capability available on an HTTP LAN origin.
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true }));
   await authenticate(context);
@@ -34,7 +36,7 @@ test('authenticated create/search/reorder/upload/draft refresh/publish/public di
   await page.getByLabel('Journey title',{ exact: true }).fill(`3 Days in Varkala ${testInfo.project.name}`);
   await selectEditorDestination(page, 'varkala');
   await page.getByRole('button', { name: /Couple/ }).click();
-  await page.getByLabel('Duration in days').fill('3');
+  await page.getByRole('spinbutton', { name: 'Duration in days' }).fill('3');
   for (const place of places) {
     await page.getByRole('combobox',{ name: 'Search for a place' }).fill(place.name);
     const suggestion = page.getByRole('option',{ name: `${place.name}, Kerala, India` });
@@ -122,6 +124,7 @@ test('authenticated create/search/reorder/upload/draft refresh/publish/public di
 });
 
 test('search recovery only adds selected places and save errors preserve the builder', async ({ page,context }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context);
   await page.route('**/search/geocode/v6/forward?**',route => route.fulfill({ status: 403,json: { message: 'Forbidden' } }));
   await page.goto('/create');
@@ -158,6 +161,7 @@ test('search recovery only adds selected places and save errors preserve the bui
 });
 
 test('a Mapbox-only destination saves the typed name and the placed pin, never the Mapbox result', async ({ page,context }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context);
   await page.route(url => url.pathname.endsWith('/search/geocode/v6/forward') && !!url.searchParams.get('types'),route => route.fulfill({ json: { features: [{ id: 'mapbox-paris',geometry: { coordinates: [2.3522,48.8566] },properties: { name: 'Paris',full_address: 'Paris, France',feature_type: 'place' } }] } }));
   await page.goto('/create');
@@ -173,6 +177,7 @@ test('a Mapbox-only destination saves the typed name and the placed pin, never t
 });
 
 test('a legacy draft stop that loaded with a Mapbox id saves with null', async ({ page,context,request }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context);
   const id = crypto.randomUUID();
   const token = `${encode({ alg: 'HS256',typ: 'JWT' })}.${encode({ sub: '10000000-0000-0000-0000-000000000001',role: 'authenticated',exp: Math.floor(Date.now()/1000)+3600 })}.test-signature`;
@@ -196,6 +201,7 @@ test('a legacy draft stop that loaded with a Mapbox id saves with null', async (
 });
 
 test('a searched stop saves the typed name and the moved pin, and a region search never picks a catalog town', async ({ page,context }) => {
+  test.skip(test.info().project.name === 'mobile', builderOnly);
   await authenticate(context);
   await page.route('**/search/geocode/v6/forward?**',route => {
     const region = !!new URL(route.request().url()).searchParams.get('types');

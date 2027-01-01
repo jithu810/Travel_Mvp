@@ -62,7 +62,7 @@ test('two-user social loop, published owner edits, profiles, private saved state
 
   await page.getByRole('button', { name: /Friends/ }).click();
 
-  await page.getByLabel('Duration in days').fill('3');
+  await page.getByRole('spinbutton', { name: 'Duration in days' }).fill('3');
 
   for(const name of ['Candolim Beach','Fontainhas','Fort Aguada']) await search(page,name);
 

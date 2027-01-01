@@ -21,7 +21,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
 const server=http.createServer(async(request,response)=>{
   response.setHeader('Access-Control-Allow-Origin','http://localhost:3200');
   // postgrest-js names the schema in content-profile; only the connection RPCs need it from the browser so far.
-  response.setHeader('Access-Control-Allow-Headers',`authorization,apikey,content-type,x-client-info,x-supabase-api-version${/_profile_connections?$/.test(request.url) ? ',content-profile' : request.url.startsWith('/rest/v1/profiles?') ? ',accept-profile' : ''}`);
+  response.setHeader('Access-Control-Allow-Headers',`authorization,apikey,content-type,x-client-info,x-supabase-api-version${/_profile_connections?$/.test(request.url) ? ',content-profile' : /^\/rest\/v1\/(profiles|journeys|journey_stops)\?/.test(request.url) ? ',accept-profile' : ''}`);
   response.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');
   if (request.method==='OPTIONS') { response.writeHead(204); return response.end(); }
   const url=new URL(request.url,'http://127.0.0.1:54329');

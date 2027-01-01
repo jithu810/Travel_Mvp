@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient, isAuthRetryableFetchError, isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { requireSupabaseConfig } from '@/lib/env';
 import { newPasswordProblem } from '@/lib/auth/password';
+import { clearUnsavedCopies } from '@/components/create/unsaved-changes';
 import { NewPasswordFields } from './new-password-fields';
 import phone from './phone-auth.module.css';
 
@@ -77,6 +78,7 @@ export function ResetPasswordForm() {
       if (error && !alreadySaved) throw error;
       // Whoever knew the old password must not stay signed in.
       const { error: signOutError } = await client.auth.signOut({ scope: 'global' });
+      if (!signOutError) clearUnsavedCopies();
       setSignedOut(!signOutError);
       setPassword(''); setConfirmation('');
       setOutcome('done');

@@ -349,6 +349,9 @@ test('the strength guide and one Show/Hide toggle cover both fields', async ({ p
   await expect(second).toHaveAccessibleDescription('✓ Passwords match');
   await expect(second).toBeFocused();
   for (const edge of ['outline-color', 'border-top-color']) await expect(second).toHaveCSS(edge, 'rgb(95, 212, 138)');
+  // An eye icon, not words.
+  await expect(page.getByRole('button', { name: 'Show passwords' }).locator('svg')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show passwords' })).toHaveText('');
   await page.getByRole('button', { name: 'Show passwords' }).click();
   for (const field of [first, second]) await expect(field).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Hide passwords' }).click();

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LngLatBounds, Map, Marker } from 'mapbox-gl';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { GeoJSONSource, LngLatBounds, Map, Marker } from 'mapbox-gl';
 import { getMapboxToken } from '@/lib/env';
 import { buildMapData } from '@/lib/journey/map-data';
 import type { JourneyStop } from '@/lib/journey/types';
@@ -9,48 +9,73 @@ import styles from './phone-journey.module.css';
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const padding = { top: 76, bottom: 34, left: 40, right: 40 };
+type Mapbox = typeof import('mapbox-gl').default;
+type Pin = { id: string; marker: Marker; button: HTMLButtonElement };
+
+function highlight({ marker, button }: Pin, chosen: boolean) {
+  button.setAttribute('aria-pressed', String(chosen));
+  button.classList.toggle(styles.chosen, chosen);
+  marker.getElement().style.zIndex = chosen ? '2' : '1';
+}
+const areaOf = (gl: Mapbox, markers: ReturnType<typeof buildMapData>['markers']) => markers.reduce((area, stop) => area.extend([stop.longitude, stop.latitude]), new gl.LngLatBounds());
+const placesOf = (markers: ReturnType<typeof buildMapData>['markers']) => JSON.stringify(markers.map(stop => [stop.longitude, stop.latitude]).sort());
 
 /** The app's satellite journey map: numbered stops, a dashed planned line, and the camera following the chosen card. */
 export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion }: { stops: JourneyStop[]; selectedId: string | null; onSelect: (id: string) => void; fitVersion: number }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
+  const library = useRef<Mapbox | null>(null);
   const bounds = useRef<LngLatBounds | null>(null);
-  const pins = useRef<{ id: string; marker: Marker; button: HTMLButtonElement }[]>([]);
+  const pins = useRef<Pin[]>([]);
   const select = useRef(onSelect);
+  const chosen = useRef(selectedId), places = useRef('');
   const shown = useRef(selectedId), fitted = useRef(fitVersion);
   const token = getMapboxToken();
   const data = useMemo(() => buildMapData(stops), [stops]);
+  const latest = useRef(data);
+  const hasStops = data.markers.length > 0;
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  useEffect(() => { select.current = onSelect; });
+  useEffect(() => { select.current = onSelect; chosen.current = selectedId; latest.current = data; });
 
+  const drawPins = useCallback(() => {
+    const gl = library.current, instance = map.current;
+    if (!gl || !instance) return;
+    pins.current.forEach(pin => pin.marker.remove());
+    pins.current = latest.current.markers.map(stop => {
+      const button = document.createElement('button'), face = document.createElement('span');
+      button.type = 'button'; button.className = styles.pin; button.dataset.testid = 'phone-stop-pin';
+      face.textContent = String(stop.number); button.append(face);
+      button.addEventListener('click', () => select.current(stop.id));
+      const marker = new gl.Marker({ element: button }).setLngLat([stop.longitude, stop.latitude]).addTo(instance);
+      button.setAttribute('role', 'button');
+      button.setAttribute('aria-label', `Stop ${stop.number}: ${stop.name}`);
+      const pin = { id: stop.id, marker, button };
+      highlight(pin, stop.id === chosen.current);
+      return pin;
+    });
+  }, []);
+
+  // One map for the life of the component: a new one is a new billed Mapbox load.
   useEffect(() => {
-    if (!token || !container.current || !data.markers.length) return;
+    if (!token || !container.current || !hasStops) return;
     let disposed = false, instance: Map | undefined, observer: ResizeObserver | undefined;
     const timeout = setTimeout(() => { if (!disposed) setState('error'); }, 20000);
     void import('mapbox-gl').then(({ default: gl }) => {
       if (disposed || !container.current) return;
       if (!gl.supported()) throw new Error('WebGL unavailable');
-      const area = new gl.LngLatBounds();
-      for (const stop of data.markers) area.extend([stop.longitude, stop.latitude]);
+      const area = areaOf(gl, latest.current.markers);
       bounds.current = area;
+      places.current = placesOf(latest.current.markers);
       instance = new gl.Map({ container: container.current, accessToken: token, style: 'mapbox://styles/mapbox/satellite-streets-v12', bounds: area, fitBoundsOptions: { padding, maxZoom: 13 }, maxZoom: 16, pitchWithRotate: false, touchPitch: false, attributionControl: false, logoPosition: 'bottom-left' });
+      library.current = gl;
       map.current = instance;
       instance.addControl(new gl.AttributionControl({ compact: true }), 'bottom-right');
-      pins.current = data.markers.map(stop => {
-        const button = document.createElement('button'), face = document.createElement('span');
-        button.type = 'button'; button.className = styles.pin; button.dataset.testid = 'phone-stop-pin';
-        face.textContent = String(stop.number); button.append(face);
-        button.addEventListener('click', () => select.current(stop.id));
-        const marker = new gl.Marker({ element: button }).setLngLat([stop.longitude, stop.latitude]).addTo(instance!);
-        button.setAttribute('role', 'button');
-        button.setAttribute('aria-label', `Stop ${stop.number}: ${stop.name}`);
-        return { id: stop.id, marker, button };
-      });
+      drawPins();
       // Ready as soon as the style is in; tiles keep filling in behind the pins and line.
       instance.once('style.load', () => {
         clearTimeout(timeout);
         if (disposed || !instance) return;
-        instance.addSource('planned-line', { type: 'geojson', data: data.line });
+        instance.addSource('planned-line', { type: 'geojson', data: latest.current.line });
         instance.addLayer({ id: 'planned-line-halo', type: 'line', source: 'planned-line', layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.75, 'line-dasharray': [1, 1] } });
         instance.addLayer({ id: 'planned-line', type: 'line', source: 'planned-line', layout: { 'line-join': 'round' }, paint: { 'line-color': '#4a9d7c', 'line-width': 3, 'line-dasharray': [2, 2] } });
         setState('ready');
@@ -61,15 +86,23 @@ export function PhoneJourneyMap({ stops, selectedId, onSelect, fitVersion }: { s
       observer.observe(container.current);
     }).catch(() => { clearTimeout(timeout); if (!disposed) setState('error'); });
     return () => { disposed = true; clearTimeout(timeout); observer?.disconnect(); pins.current.forEach(pin => pin.marker.remove()); pins.current = []; instance?.remove(); map.current = null; };
-  }, [token, data]);
+  }, [token, hasStops, drawPins]);
+
+  // Edits move the pins and line on the existing map; the camera refits only when a point changed.
+  useEffect(() => {
+    const gl = library.current, instance = map.current;
+    if (!gl || !instance) return;
+    drawPins();
+    (instance.getSource('planned-line') as GeoJSONSource | undefined)?.setData(data.line);
+    const next = placesOf(data.markers);
+    if (next === places.current || !data.markers.length) return;
+    places.current = next;
+    bounds.current = areaOf(gl, data.markers);
+    instance.fitBounds(bounds.current, { padding, maxZoom: 13, duration: 0 });
+  }, [data, drawPins]);
 
   useEffect(() => {
-    for (const { id, marker, button } of pins.current) {
-      const chosen = id === selectedId;
-      button.setAttribute('aria-pressed', String(chosen));
-      button.classList.toggle(styles.chosen, chosen);
-      marker.getElement().style.zIndex = chosen ? '2' : '1';
-    }
+    for (const pin of pins.current) highlight(pin, pin.id === selectedId);
     const instance = map.current;
     if (state !== 'ready' || !instance) return;
     if (fitted.current !== fitVersion) {
