@@ -54,6 +54,8 @@
 /* Room for the floating main menu. */
 .start { flex: none; padding: 0 16px calc(env(safe-area-inset-bottom) + 84px); }
 .start > a:last-child { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 1px solid #dcd6ff; border-radius: 24px; background: linear-gradient(110deg, #9344c8 0%, #6546cd 38%, #2460ce 100%); font-size: 14px; font-weight: 700; color: #fff; }
+.trip { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 13px; font-weight: 600; }
+.trip button { min-height: 44px; padding: 0 8px; color: #91beff; }
 .credit { display: flex; align-items: center; min-height: 32px; font-size: 12px; font-weight: 600; color: #91beff; }
 .credit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast { position: absolute; top: calc(env(safe-area-inset-top) + 60px); left: 24px; right: 24px; z-index: 5; width: fit-content; max-width: calc(100% - 48px); margin: 0 auto; padding: 10px 16px; border: 1px solid #3e526f; border-radius: 18px; background: #152238; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }

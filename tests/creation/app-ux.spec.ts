@@ -53,6 +53,7 @@ test('contextual login, narrow navigation, empty collections and sticky creation
     : [['Save', 'Sign in to save'], ['Like journey', 'Sign in to like'], ['Remix This Journey', 'Sign in to remix']] as const) {
     const trigger = page.getByRole('button', { name: action, exact: true });
     await trigger.click();
+    if (action === 'Remix') await page.getByRole('button', { name: /^Save an editable copy/ }).click(); // Phones first ask: this trip only, or a copy.
     const dialog = page.getByRole('dialog', { name: 'Log in to continue' });
     await expect(dialog).toContainText(message);
     await expect(dialog.getByRole('button', { name: 'Continue Exploring' })).toBeVisible();
