@@ -26,7 +26,7 @@ test('landing page recruits testers, walks the sample trip and leads to discover
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore journeys' }).click();
   await expect(page).toHaveURL('/discover');
   // Phones show the app-like Home (phone-home.spec.ts); a touch tablet keeps the website sections.
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 });
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 });
   await expect(page.getByRole('link', { name: 'Journey home' })).toBeVisible();
   await page.getByRole('link', { name: 'Get the app' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Take a trip someone already loved.');

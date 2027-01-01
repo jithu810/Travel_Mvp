@@ -94,7 +94,7 @@ test('phone journey works like the app: map, swipeable stop cards, story and abo
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
     }
     // Wider screens keep the website layout.
-    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.setViewportSize({ width: 1024, height: 1180 });
     await expect(page.getByTestId('journey-stop')).toHaveCount(3); await expect(page.getByTestId('journey-stop').first()).toBeVisible();
     await expect(card).toBeHidden(); await expect(page.getByTestId('journey-map')).toHaveCount(1);
     expect(errors).toEqual([]);

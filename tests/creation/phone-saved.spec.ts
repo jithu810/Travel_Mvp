@@ -65,7 +65,7 @@ test('phone saved works like the app: tiles, remove with undo, and an up-to-date
     await expect(tile(2)).toBeVisible(); await expect(tile(1)).toHaveCount(0);
 
     // Wider screens keep the website layout.
-    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.setViewportSize({ width: 1024, height: 1180 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('For the road ahead.');
     await expect(page.getByTestId('phone-profile-tile').first()).toBeHidden();
     expect(errors).toEqual([]);

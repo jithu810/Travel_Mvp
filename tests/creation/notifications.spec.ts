@@ -371,7 +371,7 @@ test('desktop header at 768 with a long name does not overflow', async ({ page, 
   const errors = watch(page);
   await seed(request, ...many(120, { recipient: fresh }));
   await login(context, fresh);
-  await page.setViewportSize({ width: 768, height: 900 });
+  await page.setViewportSize({ width: 768, height: 700 });
   const header = page.locator('header[data-site-chrome]');
   for (const path of ['/explore', '/notifications']) {
     await page.goto(path);

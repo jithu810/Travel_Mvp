@@ -25,7 +25,7 @@ test('five-stop simulation preserves state, map statuses, details and confirmati
       id, title: `Five-stop Travel Mode ${info.project.name}`, destination_slug: 'thenkasi', traveler_type: 'couple', duration_days: 2, status: 'published', cover_image_path: null,
       stops: names.map((name, i) => ({ id: stopIds[i], name, sequence: i + 1, latitude: coordinates[i][0], longitude: coordinates[i][1], description: `Existing description for ${name}`, day_number: 1, photo_path: i === 2 ? 'https://travel-images.example/unavailable.png' : null })),
     } } })).ok()).toBe(true);
-    if (info.project.name === 'mobile') await page.setViewportSize({ width: 820, height: 1180 }); // Website journey sections; Travel Mode is checked at phone size.
+    if (info.project.name === 'mobile') await page.setViewportSize({ width: 1024, height: 1180 }); // Website journey sections; Travel Mode is checked at phone size.
     await page.goto(`/journey/${id}`);
     await page.getByRole('link', { name: 'Use This Journey', exact: true }).click();
     await expect(page).toHaveURL(/#journey-route$/);

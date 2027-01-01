@@ -56,25 +56,25 @@ export function Header() {
   ];
   const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`) || (href === '/explore' && (pathname.startsWith('/destination/') || pathname.startsWith('/journey/') || pathname.startsWith('/travel/')));
   return <>
-    <header data-site-chrome className={`border-b border-line/60 bg-background ${pathname === '/discover' ? 'hidden md:block' : ''}`}>
+    <header data-site-chrome className={`border-b border-line/60 bg-background ${pathname === '/discover' ? 'hidden wide:block' : ''}`}>
       <div className="mx-auto flex min-h-18 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link href="/discover" aria-label="Journey home" className="flex min-h-11 items-center gap-2.5 text-sm leading-tight font-bold tracking-tight sm:text-xl">
           <Image src="/images/app/logo.png" alt="" width={40} height={40} />
           <span className="font-display">Journey <span className="block sm:inline">Buddy</span></span>
         </Link>
-        <nav aria-label="Main navigation" className="ml-6 hidden flex-1 items-center gap-6 md:flex">
+        <nav aria-label="Main navigation" className="ml-6 hidden flex-1 items-center gap-6 wide:flex">
           <Link href="/explore" aria-current={current('/explore') ? 'page' : undefined} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-accent"><NavIcon name="explore" />Explore</Link>
         </nav>
         <div className="flex items-center gap-2 lg:gap-4">
-          <Link href="/notifications" aria-label={notificationsName} aria-current={current('/notifications') ? 'page' : undefined} className={`hidden h-11 w-11 flex-none items-center justify-center md:flex ${current('/notifications') ? 'text-accent' : 'text-muted'}`}><span className="relative block"><NavIcon name="notifications" /><UnreadBadge count={count} /></span></Link>
-          <Link href="/saved" aria-current={current('/saved') ? 'page' : undefined} className="hidden min-h-11 items-center gap-2 text-sm text-muted md:flex"><NavIcon name="saved" />Saved</Link>
-          <Link href="/create" aria-current={current('/create') ? 'page' : undefined} className="hidden min-h-11 items-center gap-2 text-sm font-medium text-accent md:flex"><NavIcon name="create" />Create Journey</Link>
+          <Link href="/notifications" aria-label={notificationsName} aria-current={current('/notifications') ? 'page' : undefined} className={`hidden h-11 w-11 flex-none items-center justify-center wide:flex ${current('/notifications') ? 'text-accent' : 'text-muted'}`}><span className="relative block"><NavIcon name="notifications" /><UnreadBadge count={count} /></span></Link>
+          <Link href="/saved" aria-current={current('/saved') ? 'page' : undefined} className="hidden min-h-11 items-center gap-2 text-sm text-muted wide:flex"><NavIcon name="saved" />Saved</Link>
+          <Link href="/create" aria-current={current('/create') ? 'page' : undefined} className="hidden min-h-11 items-center gap-2 text-sm font-medium text-accent wide:flex"><NavIcon name="create" />Create Journey</Link>
           <AccountMenu onUserChange={setUserId} />
         </div>
       </div>
     </header>
     {/* The nav keeps its full height while the bar inside it shrinks, so pages that measure it do not jump. */}
-    <nav aria-label="Mobile navigation" data-compact={compact} className="group pointer-events-none fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex h-[66px] items-end justify-center md:hidden">
+    <nav aria-label="Mobile navigation" data-compact={compact} className="group pointer-events-none fixed inset-x-4 mx-auto max-w-[560px] bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex h-[66px] items-end justify-center wide:hidden">
       <div className="pointer-events-auto grid w-full grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.4fr)_minmax(0,1fr)] rounded-[2rem] border border-line bg-surface p-1 shadow-lg shadow-black/40 transition-[width] duration-[180ms] group-data-[compact=true]:w-[262px] motion-reduce:transition-none">
         {mobileLinks.map(({ href, label, icon }) => {
           // Trip pages highlight no tab, as in the app.

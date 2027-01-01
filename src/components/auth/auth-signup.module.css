@@ -1,5 +1,5 @@
 /* Only the sign-up state receives the reference treatment. Phones use phone-auth.module.css. */
-@media (min-width: 768px) {
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
   .signup {
     padding: 2rem 1.25rem;
     border-radius: 1.5rem;

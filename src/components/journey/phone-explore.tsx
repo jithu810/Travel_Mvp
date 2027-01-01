@@ -13,7 +13,7 @@ function Tile({ journey, first }: { journey: ExploreJourney; first: boolean }) {
   const days = journey.durationDays, stops = journey.stops.length;
   return <Link href={`/journey/${journey.id}`} prefetch={false} data-testid="phone-journey-tile" data-traveler={journey.travelerType} className={styles.tile}
     aria-label={`Open journey: ${journey.title}, ${journey.destinationName}, by ${journey.creatorName}, ${journeyFacts({ days, stops })}`}>
-    <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 50vw, 1px" priority={first} />
+    <TravelImage src={journey.coverImage} alt="" sizes="(max-width: 767px) 50vw, (max-width: 1023px) and (orientation: portrait) 34vw, 1px" priority={first} />
     <span className={styles.caption}>
       <strong>{journey.title}</strong>
       {/* A place search can match a stop instead of the destination: say which one. */}

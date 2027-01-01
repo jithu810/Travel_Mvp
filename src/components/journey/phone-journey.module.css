@@ -1,7 +1,7 @@
 /* Phone journey: sizes and colours follow the mobile app's approved Public Journey screen. */
 .screen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: #0b1424; color: #f1f5fc; }
-/* Module styles outrank the md:hidden utility, so wide screens are switched off here. */
-@media (min-width: 768px) { .screen { display: none; } }
+/* Module styles outrank the wide:hidden utility, so wide screens are switched off here. */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) { .screen { display: none; } }
 /* The map takes the room the card leaves. Only very short screens scroll. */
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .body::-webkit-scrollbar { display: none; }
@@ -69,3 +69,10 @@
 .storyNav { display: flex; justify-content: space-between; }
 .storyNav button { min-height: 48px; padding: 0 8px; font-size: 14px; font-weight: 600; color: #91beff; }
 .storyNav button:disabled { opacity: .4; }
+
+/* Upright tablets: the map takes the extra height; cards and long texts keep a comfortable width. */
+@media (min-width: 768px) {
+  .stops, .start { align-self: center; width: 100%; max-width: 632px; }
+  .card { height: 340px; }
+  .panelHead, .panelBody { width: 100%; max-width: 680px; margin: 0 auto; }
+}

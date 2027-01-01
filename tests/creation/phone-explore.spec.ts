@@ -84,7 +84,7 @@ test('phone Explore works like the app: pinned search, two-column tiles, filters
       expect(more.y + more.height).toBeLessThanOrEqual(nav.y);
     }
     // Wider screens keep the website layout.
-    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.setViewportSize({ width: 1024, height: 1180 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('A world of journeys.');
     await expect(tiles.first()).toBeHidden(); await expect(page.getByTestId('journey-card').first()).toBeVisible();
     expect(errors).toEqual([]);

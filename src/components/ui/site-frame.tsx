@@ -10,8 +10,8 @@ export function SiteFrame({ children, footer }: { children: ReactNode; footer: R
   if (pathname === '/') return children;
   return <>
     <Header />
-    <main id="main" className="mx-auto w-full max-w-6xl px-5 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-10 md:pb-10">{children}</main>
+    <main id="main" className="mx-auto w-full max-w-6xl px-5 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-10 wide:pb-10">{children}</main>
     {/* The phone Home fills the screen like the app, so nothing scrolls behind it. */}
-    <div data-site-chrome className={pathname === '/discover' ? 'hidden md:block' : undefined}>{footer}</div>
+    <div data-site-chrome className={pathname === '/discover' ? 'hidden wide:block' : undefined}>{footer}</div>
   </>;
 }

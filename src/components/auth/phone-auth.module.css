@@ -1,6 +1,6 @@
 /* Phone login, sign-up and email confirmation: sizes and colours follow the mobile app's sign-in screen. Wider screens are untouched. */
-@media (min-width: 768px) { .phoneOnly { display: none; } }
-@media (max-width: 767px) {
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) { .phoneOnly { display: none; } }
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
   .scene, .sheet {
     color: #fff;
     background: linear-gradient(180deg, rgba(16,36,62,.12) 0%, rgba(16,36,62,.65) 24%, rgba(16,36,62,.9) 58%, #10243e 90%), url('/images/app/sunset-road.jpg') center / cover no-repeat, #10243e;
@@ -49,9 +49,15 @@
   .terms a { font-weight: 700; text-decoration: underline; }
   .intro > p:last-child { margin-top: 6px; font-size: 14px; line-height: 20px; color: #f6f4f2; }
 }
-@media (min-width: 640px) and (max-width: 767px) { .scene { margin: -40px -32px calc(-6rem - env(safe-area-inset-bottom)); } }
+@media (min-width: 640px) and (max-width: 767px), (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) { .scene { margin: -40px -32px calc(-6rem - env(safe-area-inset-bottom)); } }
 @media (max-width: 767px) and (max-height: 620px) {
   .heading { font-size: 32px; line-height: 38px; }
 }
 /* State marker used by the selectors above. */
 .signup { position: relative; }
+/* Upright tablets: the photo fills the page, the form stays one column in the middle. */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
+  .scene, .sheet { padding-right: calc(50vw - 220px); padding-left: calc(50vw - 220px); }
+  .scene > :is(.title, .brand) { margin-left: calc(242px - 50vw); }
+  .space { max-height: 320px; }
+}

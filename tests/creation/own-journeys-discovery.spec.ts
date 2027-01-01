@@ -48,7 +48,7 @@ test('signed-in browsing hides own journeys on Home and Explore, while search an
       const wheel = page.getByRole('list', { name: 'Recently shared journeys' });
       await expect(card(wheel, theirs)).toBeVisible();
       for (const title of mine) await expect(page.getByRole('list', { name: 'Recently shared journeys' }).getByText(title)).toHaveCount(0);
-      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.setViewportSize({ width: 1024, height: 1180 });
     }
     await page.goto('/discover');
     await expect(page.getByText('Most liked among other travelers’ latest 100 journeys.')).toBeVisible();
