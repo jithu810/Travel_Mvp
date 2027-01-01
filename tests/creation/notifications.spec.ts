@@ -36,15 +36,20 @@ const inbox = (page: Page) => page.getByRole('region', { name: 'Your notificatio
 const rows = (page: Page) => inbox(page).getByRole('listitem');
 /** The visible bell: the header link on wide screens, the tab on phones. */
 const bell = (page: Page, count: number) => page.getByRole('link', { name: count ? `Notifications, ${count} unread` : 'Notifications', exact: true });
-const empty = 'No notifications yet. Buddy requests appear here.';
+const empty = 'No notifications yet. Buddy requests and news appear here.';
 const isPhone = () => test.info().project.name === 'mobile';
 
-test.beforeEach(async ({ request }) => { await request.delete(fixture); });
+/** Phones mark rows on screen as read by themselves (phone-notifications.spec.ts). Here nothing counts as on screen, so counts stay put. */
+async function keepUnread(page: Page) {
+  if (isPhone()) await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } } as unknown as typeof IntersectionObserver; });
+}
+
+test.beforeEach(async ({ request, page }) => { await request.delete(fixture); await keepUnread(page); });
 test.afterEach(async ({ request }) => { await request.delete(fixture); });
 
 test('signed out sees a prompt, sends no connections request, and the page is not indexed', async ({ page, request }, info) => {
   const errors = watch(page), calls: string[] = [];
-  page.on('request', r => { if (/_profile_connection/.test(r.url())) calls.push(r.url()); });
+  page.on('request', r => { if (/_profile_connection|_notifications/.test(r.url())) calls.push(r.url()); });
   const response = await page.goto('/notifications');
   expect(response!.headers()['x-robots-tag']).toBe('noindex, nofollow, noarchive');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
@@ -74,7 +79,7 @@ test('list, accept, decline and mark as read, with the badge following', async (
   await login(context);
   await page.goto('/notifications');
   await expect(rows(page)).toHaveCount(4);
-  await expect(rows(page).locator('p.font-semibold').filter({ hasNotText: 'Unread' })).toHaveText(['Test Traveler', 'New Traveler', 'Test Traveler', 'New Traveler']);
+  await expect(rows(page).locator(isPhone() ? '[data-name]' : 'p.font-semibold')).toHaveText(['Test Traveler', 'New Traveler', 'Test Traveler', 'New Traveler']);
   await expect(bell(page, 3)).toBeVisible();
   await expect(bell(page, 3)).toContainText('3');
   await expect(rows(page).nth(0)).toContainText('Sent you a buddy request.');
@@ -101,24 +106,28 @@ test('list, accept, decline and mark as read, with the badge following', async (
   await expect(rows(page).nth(1).getByRole('button', { name: /^(Accept|Decline)/ })).toHaveCount(0);
   await expect(bell(page, 3)).toBeVisible();
 
-  await rows(page).nth(0).getByRole('button', { name: 'Mark as read, notification from Test Traveler' }).click();
-  await expect(inbox(page)).toContainText('Marked as read.');
-  await expect(rows(page).nth(0)).not.toContainText('Unread');
-  await expect(bell(page, 2)).toBeVisible();
-  await expect(bell(page, 2)).toContainText('2');
+  const left = isPhone() ? 3 : 2;
+  if (isPhone()) await expect(page.getByRole('button', { name: /^Mark as read/ })).toHaveCount(0);
+  else {
+    await rows(page).nth(0).getByRole('button', { name: 'Mark as read, notification from Test Traveler' }).click();
+    await expect(inbox(page)).toContainText('Marked as read.');
+    await expect(rows(page).nth(0)).not.toContainText('Unread');
+  }
+  await expect(bell(page, left)).toBeVisible();
+  await expect(bell(page, left)).toContainText(String(left));
 
   const after = await state(request);
   expect(after.requests.find(r => r.id === seeded[0].request.id)).toMatchObject({ status: 'accepted', revision: 2 });
   expect(after.requests.find(r => r.id === seeded[1].request.id)).toMatchObject({ status: 'declined', revision: 2 });
-  expect(after.notifications.find(n => n.id === seeded[0].notification.id)!.readAt).not.toBeNull();
+  if (!isPhone()) expect(after.notifications.find(n => n.id === seeded[0].notification.id)!.readAt).not.toBeNull();
   expect(after.notifications.find(n => n.id === seeded[1].notification.id)!.readAt).toBeNull();
 
   // The count stays right after leaving the page, and after a full reload.
   await page.getByRole('link', { name: 'View profile of Test Traveler' }).first().click();
   await expect(page).toHaveURL('/profile/traveler_b');
-  if (!isPhone()) await expect(bell(page, 2)).toBeVisible();
+  if (!isPhone()) await expect(bell(page, left)).toBeVisible();
   await page.goto('/explore');
-  await expect(bell(page, 2)).toBeVisible();
+  await expect(bell(page, left)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -151,13 +160,14 @@ test('already handled and vanished requests reload silently', async ({ page, con
   expect((await state(request)).requests[0]).toMatchObject({ status: 'cancelled', revision: 2 });
   expect(errors).toEqual([]);
 
-  // The notification itself disappears: mark as read answers 403 and the list just reloads.
+  // The notification itself disappears: mark as read skips it and the list just reloads.
+  if (isPhone()) return;
   await request.delete(fixture);
   await page.getByRole('button', { name: /^Mark as read/ }).click();
   await expect(inbox(page)).toContainText(empty);
   await expect(inbox(page).getByRole('alert')).toHaveCount(0);
   await expect(bell(page, 0)).toBeVisible();
-  expect(errors.filter(e => !/status of 403.*mutate_profile_connection/.test(e))).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test('a changed request clears the rows until the person checks again', async ({ page, context, request }) => {
@@ -191,28 +201,28 @@ test('load more, empty list, and errors with retry', async ({ page, context, req
   await page.reload();
   await expect(rows(page)).toHaveCount(20);
   // A failed next page keeps the rows and offers a retry.
-  await page.route('**/rpc/list_profile_connections', route => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"message":"synthetic"}' }));
+  await page.route('**/rpc/list_notifications', route => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"message":"synthetic"}' }));
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(inbox(page).getByRole('alert')).toHaveText('Couldn’t load notifications. Please retry.');
   await expect(rows(page)).toHaveCount(20);
-  await expect(page.getByRole('button', { name: /^Mark as read/ }).first()).toBeDisabled();
-  await page.unroute('**/rpc/list_profile_connections');
+  if (!isPhone()) await expect(page.getByRole('button', { name: /^Mark as read/ }).first()).toBeDisabled();
+  await page.unroute('**/rpc/list_notifications');
   await page.getByRole('button', { name: 'Retry list' }).click();
   await expect(rows(page)).toHaveCount(25);
   await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
   await expect(inbox(page).getByRole('alert')).toHaveCount(0);
 
-  await page.route('**/rpc/get_profile_connections', route => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"message":"synthetic"}' }));
+  await page.route('**/rpc/get_unread_notifications', route => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"message":"synthetic"}' }));
   await page.reload();
   await expect(inbox(page).getByRole('alert')).toHaveText('Couldn’t check notifications. Please retry.');
   await expect(rows(page)).toHaveCount(0);
   await expect(inbox(page)).not.toContainText(empty);
-  await page.unroute('**/rpc/get_profile_connections');
+  await page.unroute('**/rpc/get_unread_notifications');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(rows(page)).toHaveCount(20);
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(rows(page)).toHaveCount(25);
-  expect(errors.filter(e => !/status of 500.*(list|get)_profile_connections/.test(e))).toEqual([]);
+  expect(errors.filter(e => !/status of 500.*(list|get_unread)_notifications/.test(e))).toEqual([]);
 });
 
 test('each account sees only its own notifications and count', async ({ page, context, request, browser }) => {
@@ -228,6 +238,7 @@ test('each account sees only its own notifications and count', async ({ page, co
   try {
     await login(second, other);
     const theirs = await second.newPage();
+    await keepUnread(theirs);
     const theirErrors = watch(theirs);
     await theirs.goto('/notifications');
     await expect(rows(theirs)).toHaveCount(2);
@@ -310,6 +321,7 @@ test('more than 99 unread shows 99+ and keeps the real number in the name', asyn
   await page.goto('/notifications');
   await expect(rows(page)).toHaveCount(20);
   await expect(bell(page, 120).getByText('99+', { exact: true })).toBeVisible();
+  if (isPhone()) return;
   await page.getByRole('button', { name: /^Mark as read/ }).first().click();
   await expect(bell(page, 119)).toBeVisible();
   expect(errors).toEqual([]);

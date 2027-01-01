@@ -45,6 +45,9 @@ export type Database = {
       set_feed_preferences: { Args: { p_tags: string[]; p_traveler_type: FeedPreferences["traveler_type"]; p_skipped?: boolean }; Returns: FeedPreferences };
       get_profile_connections: { Args: { target_id: string }; Returns: Json };
       list_profile_connections: { Args: { collection: string; cursor?: string | null; page_limit?: number }; Returns: Json };
+      list_notifications: { Args: { cursor?: string | null; page_limit?: number }; Returns: Json };
+      get_unread_notifications: { Args: { [_ in never]: never }; Returns: Json };
+      mark_notifications_read: { Args: { ids: string[] }; Returns: Json };
       mutate_profile_connection: { Args: { target_id: string; action: string; request_id?: string; expected_revision?: number; enabled?: boolean; notification_ids?: string[] }; Returns: Json };
     };
     Enums: { [_ in never]: never };
