@@ -5,6 +5,7 @@ import { getSupabaseConfig } from '@/lib/env';
 import { accountJourneys, publicProfile, profileStats } from '@/lib/profile/queries';
 import { CreatorAvatar } from '@/components/journey/creator-avatar';
 import { JourneyGrid } from '@/components/journey/journey-grid';
+import { loginName } from '@/lib/profile/login-name';
 import { PhoneProfile } from '@/components/profile/phone-profile';
 import { publicProfileSeo } from '@/lib/seo/public-data';
 import { publicMetadata, privateMetadata, plainDescription } from '@/lib/seo/metadata';
@@ -26,6 +27,8 @@ export default async function PublicProfilePage({ params,searchParams }: { param
   const { data: { user },error } = await client.auth.getUser();
   if (error && error.name !== 'AuthSessionMissingError') throw new Error('Unable to verify your session.');
   const owner = user?.id === profile.id;
+  // Without a saved name, only the owner sees the login's name here. Everyone else and the page data get the username.
+  const name = profile.display_name || (owner && loginName(user?.user_metadata)) || profile.username;
   const query = await searchParams;
   const drafts = owner && query.tab === 'drafts';
   const [journeys, stats] = await Promise.all([accountJourneys(client,drafts ? 'drafts' : 'published',profile.id), profileStats(client,profile.id)]);
@@ -38,20 +41,20 @@ export default async function PublicProfilePage({ params,searchParams }: { param
       mainEntity: { '@type': 'Person', name: profile.display_name || profile.username, alternateName: `@${profile.username}`, ...(profile.bio ? { description: profile.bio } : {}) },
     }} />}
     {/* Phones get the mobile app's profile screen; wider screens keep the website layout. */}
-    <PhoneProfile profile={profile} stats={stats} journeys={journeys} owner={owner} drafts={drafts} notice={notice} empty={empty} />
+    <PhoneProfile profile={profile} name={name} stats={stats} journeys={journeys} owner={owner} drafts={drafts} notice={notice} empty={empty} />
     <div className="hidden space-y-8 wide:block">
     {notice}
     <section aria-label="Traveler profile" className="flex flex-col items-start gap-4 border-b border-line pb-6 sm:flex-row sm:gap-6">
-      <CreatorAvatar name={profile.display_name || profile.username} src={profile.avatar_path} size="profile"/>
+      <CreatorAvatar name={name} src={profile.avatar_path} size="profile"/>
       <div className="min-w-0 space-y-3 break-words">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{profile.display_name || profile.username}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{name}</h1>
       <p className="text-sm text-muted">@{profile.username}</p>
       {profile.bio && <p className="max-w-2xl whitespace-pre-wrap break-words text-muted">{profile.bio}</p>}
       <p className="text-sm font-semibold text-accent">{profile.published_count} public {profile.published_count === 1 ? 'journey' : 'journeys'}</p>
       {owner && <Link href="/profile/edit" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Edit Profile</Link>}
       </div>
     </section>
-    <h2 className="break-words text-xl font-semibold">{drafts ? "Your drafts" : `${profile.display_name || profile.username}’s Journeys`}</h2>
+    <h2 className="break-words text-xl font-semibold">{drafts ? "Your drafts" : `${name}’s Journeys`}</h2>
     {owner && <nav aria-label="Profile journeys" className="flex gap-3">
       <Link aria-current={!drafts ? 'page' : undefined} href={`/profile/${profile.username}`} className={`min-h-11 rounded-full px-5 py-3 text-sm ${!drafts ? 'bg-brand text-white' : 'bg-inset'}`}>Published</Link>
       {owner && <Link aria-current={drafts ? 'page' : undefined} href={`/profile/${profile.username}?tab=drafts`} className={`min-h-11 rounded-full px-5 py-3 text-sm ${drafts ? 'bg-brand text-white' : 'bg-inset'}`}>Drafts</Link>}

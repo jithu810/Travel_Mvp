@@ -104,6 +104,7 @@ const server=http.createServer(async(request,response)=>{
     if (body.action==='accept') { const id=crypto.randomUUID(); notifications.set(id,{ id,recipient:req.sender,actor:uid,requestId:req.id,kind:'friend_accepted',readAt:null,createdAt:new Date().toISOString() }); }
     return json(connectionSummary(uid,target));
   }
+  if (url.pathname==='/auth/v1/user' && request.method==='PUT' && authenticated) Object.assign(users.get(uid).user_metadata,body.data); // Like the real API: merges the metadata.
   if (url.pathname==='/auth/v1/user') return authenticated ? json(users.get(uid)) : json({ message:'Unauthorized' },401);
   if (url.pathname==='/auth/v1/logout') { response.writeHead(204); return response.end(); }
   if (url.pathname==='/auth/v1/.well-known/jwks.json') return json({ keys:[] });
