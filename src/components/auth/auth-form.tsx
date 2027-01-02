@@ -56,7 +56,10 @@ export function AuthForm({ next = '/profile', onLogin, keepPage = false }: { nex
       <h2 className={phone.heading}>Create an account.</h2>
       <p>Keep journeys for later and make a private remix.</p>
     </div>}
-    {signup && <label className="block text-sm font-medium">Name<input name="name" autoComplete="name" maxLength={100} required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>}
+    {signup && <div>
+      <label className="block text-sm font-medium">Display name<input name="name" autoComplete="nickname" maxLength={80} required aria-describedby="signup-name-note" className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>
+      <p id="signup-name-note" className="mt-1 text-xs">Shown publicly on your profile.</p>
+    </div>}
     <label className="block text-sm font-medium">Email<input name="email" type="email" autoComplete="email" required className="mt-2 min-h-12 w-full rounded-xl border border-line px-3"/></label>
     {signup
       ? <NewPasswordFields password={password} confirmation={confirmation} onPassword={setPassword} onConfirmation={setConfirmation}/>

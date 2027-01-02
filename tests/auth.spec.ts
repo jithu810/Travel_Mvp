@@ -34,7 +34,7 @@ test('signup confirmation and login errors are visible (mock Auth)', async ({ pa
   await expect(google).toHaveAttribute('type', 'button');
   await expect(page.getByText('Google sign-up is not available yet.')).toHaveCount(0);
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('minlength', '8');
-  await page.getByLabel('Name', { exact: true }).fill('Test Traveler');
+  await page.getByLabel('Display name', { exact: true }).fill('Test Traveler');
   await page.getByLabel('Email', { exact: true }).fill('test@example.com');
   await page.getByLabel('Password', { exact: true }).fill('testing-password');
   await page.getByLabel('Confirm password', { exact: true }).fill('testing-password');
