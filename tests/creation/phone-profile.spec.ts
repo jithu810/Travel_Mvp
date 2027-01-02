@@ -102,3 +102,32 @@ test('a long bio on a phone is cut short until More is tapped', async ({ page, r
     await summary.click(); await expect.poll(height).toBe(short);
   } finally { await request.patch(profile, { headers, data: { bio: '' } }); }
 });
+
+test('a Google name is shown only to its owner until it is saved', async ({ page, request, context }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The app-like profile is for phones only.');
+  const profile = `http://127.0.0.1:54329/rest/v1/profiles?id=eq.${owner}`, account = 'http://127.0.0.1:54329/auth/v1/user', heading = page.getByRole('heading', { level: 1 });
+  try {
+    expect((await request.patch(profile, { headers, data: { display_name: null } })).ok()).toBe(true);
+    expect((await request.put(account, { headers, data: { data: { display_name: null, full_name: 'Google Person', name: 'Google Person' } } })).ok()).toBe(true);
+    // A visitor gets the username, and the Google name is nowhere in the page.
+    await page.goto('/profile/creator_a'); await expect(heading).toHaveText('creator_a');
+    await login(context);
+    await page.goto('/profile'); await expect(page).toHaveURL('/profile/creator_a');
+    await expect(heading).toHaveText('Google Person');
+    await expect(page.getByRole('region', { name: 'Traveler profile' })).toContainText('@creator_a');
+    // The data for search engines keeps the public name, also on the owner's own page.
+    for (const data of await page.locator('script[type="application/ld+json"]').allTextContents()) expect(data).not.toContain('Google Person');
+    await page.screenshot({ path: info.outputPath('google-name.png') });
+    // Logged out again, it is gone.
+    await context.clearCookies(); await page.goto('/profile/creator_a');
+    await expect(heading).toHaveText('creator_a'); expect(await page.content()).not.toContain('Google Person');
+    // Edit Profile fills it in; Save makes it public.
+    await login(context); await page.goto('/profile/edit');
+    await expect(page.getByLabel('Display name')).toHaveValue('Google Person');
+    await page.getByRole('button', { name: 'Save Profile' }).click(); await expect(page).toHaveURL(/\/profile\/creator_a/);
+    await context.clearCookies(); await page.goto('/profile/creator_a'); await expect(heading).toHaveText('Google Person');
+  } finally {
+    await request.patch(profile, { headers, data: { display_name: 'Test Creator' } });
+    await request.put(account, { headers, data: { data: { display_name: 'Test Creator', full_name: null, name: null } } });
+  }
+});

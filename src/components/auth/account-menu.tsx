@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/env';
+import { loginName } from '@/lib/profile/login-name';
 import { useLogout } from './use-logout';
 
 export function AccountMenu({ onUserChange }: { onUserChange?: (userId: string | null)=>void }) {
   const [user, setUser] = useState<User | null>(null);
   const { busy, error, logout } = useLogout(() => { setUser(null); onUserChange?.(null); });
-  const displayName = typeof user?.user_metadata.display_name === 'string' ? user.user_metadata.display_name : null;
+  const displayName = loginName(user?.user_metadata);
   useEffect(() => {
     if (!getSupabaseConfig()) return;
     const client = createClient();
