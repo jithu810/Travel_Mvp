@@ -20,10 +20,10 @@ function Draft({ journey }: { journey: Journey }) {
   </Link></li>;
 }
 
-export function PhoneProfile({ profile, stats, journeys, owner, drafts, notice, empty }: {
-  profile: PublicProfile; stats: ProfileStats; journeys: Journey[]; owner: boolean; drafts: boolean; notice: ReactNode; empty: ReactNode;
+export function PhoneProfile({ profile, name, stats, journeys, owner, drafts, notice, empty }: {
+  profile: PublicProfile; name: string; stats: ProfileStats; journeys: Journey[]; owner: boolean; drafts: boolean; notice: ReactNode; empty: ReactNode;
 }) {
-  const name = profile.display_name || profile.username, bio = profile.bio?.trim();
+  const bio = profile.bio?.trim();
   return <div data-phone-screen className={styles.screen}>
     <PhoneProfileBar owner={owner} />
     <div className={styles.inset}>
