@@ -364,7 +364,7 @@ test('sign-up needs a matching confirmation and never puts the password in a URL
   await page.goto('/login');
   await page.getByRole('button', { name: 'New to Journey? Sign up' }).click();
   await expect(page.locator('form')).toHaveAttribute('method', 'post');
-  await page.getByLabel('Name', { exact: true }).fill('Test Traveler');
+  await page.getByLabel('Display name', { exact: true }).fill('Test Traveler');
   await page.getByLabel('Email', { exact: true }).fill('reset@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   const confirmation = page.getByLabel('Confirm password', { exact: true });
